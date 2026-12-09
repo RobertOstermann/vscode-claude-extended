@@ -6,6 +6,7 @@ docs/**
 node_modules/**
 scripts/**
 src/**
+webview/**
 test/**
 **/*.map
 **/*.ts

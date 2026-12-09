@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 
-import { COMMAND_SWITCH_ACCOUNT } from "@/commands/ids";
+import { COMMAND_OPEN_DASHBOARD } from "@/commands/ids";
 import { config } from "@/config";
 import type { PollerState } from "@/status/poller";
 import {
@@ -46,7 +46,7 @@ export const createStatusBar = (): StatusBar => {
       priority,
     );
     created.name = vscode.l10n.t("Claude Code Usage");
-    created.command = COMMAND_SWITCH_ACCOUNT;
+    created.command = COMMAND_OPEN_DASHBOARD;
     created.show();
     return { item: created, alignment, priority };
   };

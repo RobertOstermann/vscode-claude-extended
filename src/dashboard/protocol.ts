@@ -1,0 +1,116 @@
+import type { CswapErrorKind } from "@/cswap/types";
+import type { UsageRange, UsageSummary } from "@/usage/types";
+
+/**
+ * The messages between the extension and the dashboard webview, and the data in
+ * them. Types only, so both sides can import this. Times are epoch
+ * milliseconds.
+ */
+
+/** One limit of an account, for example the 5 hour limit. */
+export type DashboardWindow = {
+  /** Stable name for the limit: `session`, `weekly`, or `scoped`. */
+  id: "session" | "weekly" | "scoped";
+  label: string;
+  /** The percent used, or undefined when it is not known. */
+  pct: number | undefined;
+  resetsAtMs: number | undefined;
+  /** Why the percent is not known, in words. */
+  unknownText: string | undefined;
+  expectedPct: number | undefined;
+  aheadOfPace: boolean | undefined;
+  willLastToReset: boolean | undefined;
+  projectedExhaustionAtMs: number | undefined;
+};
+
+export type DashboardNotice = {
+  tone: "info" | "warning" | "error";
+  text: string;
+  /** What the button of the notice does. */
+  action?: "signIn";
+};
+
+export type DashboardAccount = {
+  number: number;
+  name: string;
+  organization: string | undefined;
+  plan: string | undefined;
+  active: boolean;
+  disabled: boolean;
+  windows: DashboardWindow[];
+  /** When the reading is from, if it is old. */
+  staleSinceMs: number | undefined;
+  loginExpiresAtMs: number | undefined;
+  planExpired: boolean;
+  notice: DashboardNotice | undefined;
+};
+
+/** A problem with cswap itself, with the action that may fix it. */
+export type DashboardProblem = {
+  kind: CswapErrorKind;
+  text: string;
+};
+
+/** Everything about the accounts. */
+export type DashboardAccounts = {
+  loading: boolean;
+  refreshing: boolean;
+  accounts: DashboardAccount[];
+  problem: DashboardProblem | undefined;
+  polledAtMs: number | undefined;
+  thresholds: { warning: number; critical: number };
+};
+
+/** The usage from the logs, as the dashboard receives it. */
+export type DashboardUsage =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "ready"; summary: UsageSummary; scannedAtMs: number };
+
+/** Texts of the dashboard, translated by the extension. `{0}` marks a value. */
+export type DashboardLabels = Record<string, string>;
+
+/** Messages from the extension to the webview. */
+export type HostMessage =
+  | {
+      type: "init";
+      labels: DashboardLabels;
+      locale: string;
+      range: UsageRange;
+    }
+  | { type: "accounts"; accounts: DashboardAccounts }
+  | { type: "usage"; usage: DashboardUsage };
+
+/** Messages from the webview to the extension. */
+export type WebviewMessage =
+  | { type: "ready" }
+  | { type: "refresh" }
+  | { type: "setRange"; range: UsageRange }
+  | { type: "switchAccount"; number: number }
+  | { type: "signIn"; number: number }
+  | { type: "addAccount" }
+  | { type: "installCswap" }
+  | { type: "showOutput" };
+
+export const USAGE_RANGES: readonly UsageRange[] = ["7d", "30d", "90d", "all"];
+
+/** Whether a value from the webview is one of our messages. */
+export const isWebviewMessage = (value: unknown): value is WebviewMessage => {
+  if (typeof value !== "object" || value === null) return false;
+  const message = value as Record<string, unknown>;
+  switch (message.type) {
+    case "ready":
+    case "refresh":
+    case "addAccount":
+    case "installCswap":
+    case "showOutput":
+      return true;
+    case "setRange":
+      return USAGE_RANGES.includes(message.range as UsageRange);
+    case "switchAccount":
+    case "signIn":
+      return typeof message.number === "number";
+    default:
+      return false;
+  }
+};

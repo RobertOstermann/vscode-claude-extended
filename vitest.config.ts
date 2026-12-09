@@ -9,12 +9,13 @@ export default defineConfig({
     alias: {
       "@": fromRoot("./src"),
       "~": fromRoot("./test"),
+      "@webview": fromRoot("./webview"),
       // The real module only exists inside VS Code
       vscode: fromRoot("./test/mocks/vscode.ts"),
     },
   },
   test: {
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "webview/**/*.test.ts"],
     environment: "node",
   },
 });

@@ -1,0 +1,79 @@
+import { AccountsSection } from "@webview/components/AccountsSection";
+import { Header } from "@webview/components/Header";
+import { UsageSection } from "@webview/components/UsageSection";
+import type { I18n } from "@webview/lib/I18n";
+import { createTranslate, I18nContext } from "@webview/lib/I18n";
+import { postMessage } from "@webview/lib/vscode";
+import { useEffect, useMemo, useState } from "react";
+
+import type {
+  DashboardAccounts,
+  DashboardUsage,
+  HostMessage,
+} from "@/dashboard/protocol";
+import type { UsageRange } from "@/usage/types";
+
+export const App = () => {
+  const [i18n, setI18n] = useState<I18n | undefined>(undefined);
+  const [range, setRange] = useState<UsageRange>("30d");
+  const [accounts, setAccounts] = useState<DashboardAccounts | undefined>(
+    undefined,
+  );
+  const [usage, setUsage] = useState<DashboardUsage>({ status: "loading" });
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent<HostMessage>): void => {
+      const message = event.data;
+      switch (message.type) {
+        case "init":
+          setI18n({
+            t: createTranslate(message.labels),
+            locale: message.locale,
+          });
+          setRange(message.range);
+          break;
+        case "accounts":
+          setAccounts(message.accounts);
+          break;
+        case "usage":
+          setUsage(message.usage);
+          break;
+      }
+    };
+    window.addEventListener("message", onMessage);
+    postMessage({ type: "ready" });
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
+  // Redraw every minute, so countdowns and ages keep moving
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setTick((tick) => tick + 1), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const busy = useMemo(
+    () => usage.status === "loading" || accounts?.refreshing === true,
+    [usage.status, accounts?.refreshing],
+  );
+
+  if (!i18n) return null;
+
+  return (
+    <I18nContext value={i18n}>
+      <main className="mx-auto max-w-6xl space-y-6 p-6">
+        <Header
+          range={range}
+          busy={busy}
+          onRangeChange={(next) => {
+            setRange(next);
+            postMessage({ type: "setRange", range: next });
+          }}
+          onRefresh={() => postMessage({ type: "refresh" })}
+        />
+        {accounts && <AccountsSection data={accounts} />}
+        <UsageSection usage={usage} />
+      </main>
+    </I18nContext>
+  );
+};

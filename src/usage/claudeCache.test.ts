@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+
+import { getActiveAccount } from "@/cswap/accounts";
+import { readAccount } from "@/status/reading";
+import { applyClaudeUsage, parseClaudeUsageCache } from "@/usage/claudeCache";
+import { loadList } from "~/helpers";
+
+const list = loadList("list-ok.json");
+const active = getActiveAccount(list)!;
+const cswapFetchedAt = Date.parse(active.usageFetchedAt!);
+const nowMs = cswapFetchedAt + 20 * 60_000;
+
+const cacheText = (overrides: Record<string, unknown> = {}): string =>
+  JSON.stringify({
+    fetchedAt: nowMs - 60_000,
+    data: {
+      five_hour: {
+        utilization: 39,
+        utilization_precise: 38.2,
+        resets_at: active.usage?.fiveHour?.resetsAt,
+      },
+      seven_day: {
+        utilization: 22,
+        utilization_precise: 21.4,
+        resets_at: active.usage?.sevenDay?.resetsAt,
+      },
+      seven_day_opus: null,
+    },
+    ...overrides,
+  });
+
+describe("parseClaudeUsageCache", () => {
+  it("parses the file", () => {
+    expect(
+      parseClaudeUsageCache(cacheText())?.data.five_hour?.utilization,
+    ).toBe(39);
+  });
+
+  it("ignores text that is not the expected shape", () => {
+    expect(parseClaudeUsageCache("nope")).toBeUndefined();
+    expect(parseClaudeUsageCache("{}")).toBeUndefined();
+  });
+});
+
+describe("applyClaudeUsage", () => {
+  it("uses the newer reading for the active account", () => {
+    const cache = parseClaudeUsageCache(cacheText());
+    const result = applyClaudeUsage(list, cache, nowMs);
+    const account = getActiveAccount(result)!;
+    const reading = readAccount(account, {
+      nowMs,
+      polledAtMs: nowMs,
+      staleAfterMs: 3_600_000,
+    });
+    expect(reading.fiveHour.pct).toBe(38.2);
+    expect(reading.sevenDay.pct).toBe(21.4);
+    expect(reading.fetchedAtMs).toBe(nowMs - 60_000);
+    expect(reading.stale).toBe(false);
+    expect(reading.sevenDay.expectedPct).toBeDefined();
+  });
+
+  it("keeps other accounts as they were", () => {
+    const cache = parseClaudeUsageCache(cacheText());
+    const result = applyClaudeUsage(list, cache, nowMs);
+    const others = result.accounts.filter((a) => !a.active);
+    expect(others).toEqual(list.accounts.filter((a) => !a.active));
+  });
+
+  it("keeps cswap's reading when it is newer", () => {
+    const cache = parseClaudeUsageCache(
+      cacheText({ fetchedAt: cswapFetchedAt - 1000 }),
+    );
+    expect(applyClaudeUsage(list, cache, nowMs)).toBe(list);
+  });
+
+  it("ignores a reading whose reset time belongs to another account", () => {
+    const cache = parseClaudeUsageCache(
+      cacheText({
+        data: {
+          five_hour: {
+            utilization: 90,
+            resets_at: new Date(nowMs + 3 * 3_600_000).toISOString(),
+          },
+        },
+      }),
+    );
+    expect(applyClaudeUsage(list, cache, nowMs)).toBe(list);
+  });
+
+  it("ignores a reading from the future", () => {
+    const cache = parseClaudeUsageCache(
+      cacheText({ fetchedAt: nowMs + 3_600_000 }),
+    );
+    expect(applyClaudeUsage(list, cache, nowMs)).toBe(list);
+  });
+
+  it("does nothing without a cache", () => {
+    expect(applyClaudeUsage(list, undefined, nowMs)).toBe(list);
+  });
+});

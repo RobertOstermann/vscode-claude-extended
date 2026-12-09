@@ -40,5 +40,5 @@
     "noUncheckedIndexedAccess": true
   },
   "include": ["src", "scripts", "test/**/*.ts", "vitest.config.ts"],
-  "exclude": ["node_modules", "dist", ".claude"]
+  "exclude": ["node_modules", "dist", ".claude", "webview"]
 }

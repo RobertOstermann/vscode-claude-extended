@@ -44,7 +44,7 @@
     "setup": "node scripts/setup.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "ts:check": "node node_modules/typescript-7/bin/tsc --skipLibCheck --noEmit",
+    "ts:check": "node node_modules/typescript-7/bin/tsc --skipLibCheck --noEmit && node node_modules/typescript-7/bin/tsc --skipLibCheck --noEmit -p webview",
     "validate:translations": "tsx scripts/translations/validate-translations.ts",
     "vscode:prepublish": "npm run build -- --minify",
     "watch": "npm run build -- --watch"
@@ -52,6 +52,11 @@
   "l10n": "./l10n",
   "contributes": {
     "commands": [
+      {
+        "command": "claude-extended.openDashboard",
+        "category": "%command.category%",
+        "title": "%command.openDashboard.title%"
+      },
       {
         "command": "claude-extended.switchAccount",
         "category": "%command.category%",
@@ -90,6 +95,12 @@
           "type": "string",
           "default": "cswap",
           "markdownDescription": "%config.executablePath%",
+          "scope": "machine"
+        },
+        "claude-extended.claudeDirectory": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "%config.claudeDirectory%",
           "scope": "machine"
         },
         "claude-extended.pollIntervalSeconds": {
@@ -175,18 +186,26 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@base-ui/react": "1.9.0",
     "@cspell/eslint-plugin": "10.7.0",
     "@eslint/js": "9.39.5",
     "@inquirer/prompts": "9.0.0",
     "@ostermann/eslint-config": "0.0.6",
     "@ostermann/prettier-config": "0.0.4",
     "@stylistic/eslint-plugin": "6.1.0",
+    "@tailwindcss/cli": "4.3.5",
+    "@tanstack/charts": "1.5.0",
     "@tanstack/eslint-plugin-query": "5.108.7",
     "@tanstack/eslint-plugin-router": "1.163.0",
+    "@tanstack/react-table": "9.3.1",
     "@types/node": "24.19.2",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "@types/vscode": "1.90.0",
     "chalk": "6.0.1",
+    "class-variance-authority": "0.7.1",
     "cli-spinners": "3.4.0",
+    "clsx": "2.1.1",
     "commander": "15.1.0",
     "esbuild": "0.28.2",
     "eslint": "9.39.5",
@@ -205,10 +224,15 @@
     "eslint-plugin-simple-import-sort": "14.0.0",
     "eslint-plugin-tsdoc": "0.5.4",
     "eslint-plugin-unused-imports": "4.4.1",
+    "fuse.js": "7.5.0",
     "jsonschema": "1.5.0",
+    "lucide-react": "1.89.0",
     "prettier": "3.10.2",
     "prettier-plugin-jsdoc": "1.8.1",
     "prettier-plugin-packagejson": "3.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "typescript-7": "npm:typescript@7.0.2",

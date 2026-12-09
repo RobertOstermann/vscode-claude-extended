@@ -6,9 +6,12 @@
 /** Fills `{0}`, `{1}`, ... like `vscode.l10n.t` does without a translation. */
 export const l10n = {
   t: (message: string, ...args: unknown[]): string =>
-    message.replace(/\{(\d+)\}/g, (_, index: string) =>
-      String(args[Number(index)]),
-    ),
+    // Like the real one, a message without arguments is left as it is
+    args.length === 0
+      ? message
+      : message.replace(/\{(\d+)\}/g, (_, index: string) =>
+          String(args[Number(index)]),
+        ),
 };
 
 export const env = { language: "en-US" };

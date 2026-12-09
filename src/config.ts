@@ -16,6 +16,11 @@ export const config = {
   /** How often to ask cswap for usage, in milliseconds (at least a minute). */
   pollIntervalMs: (): number =>
     clamp(read("pollIntervalSeconds", 120), 60, 3600) * 1000,
+  /**
+   * The folder with the Claude Code logs, for the dashboard. Empty means
+   * `CLAUDE_CONFIG_DIR` or `~/.claude`.
+   */
+  claudeDirectory: (): string => read("claudeDirectory", ""),
   /** Numbers older than this are shown as unknown, in milliseconds. */
   staleAfterMs: (): number =>
     clamp(read("staleAfterMinutes", 30), 1, 1440) * 60_000,

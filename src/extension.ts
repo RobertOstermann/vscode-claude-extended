@@ -4,6 +4,7 @@ import { createAddAccountCommand } from "@/commands/addAccount";
 import {
   COMMAND_ADD_ACCOUNT,
   COMMAND_INSTALL_CSWAP,
+  COMMAND_OPEN_DASHBOARD,
   COMMAND_REFRESH,
   COMMAND_SHOW_OUTPUT,
   COMMAND_SIGN_IN_AGAIN,
@@ -15,9 +16,12 @@ import { createSwitchAccountCommand } from "@/commands/switchAccount";
 import { affectsConfig, config, CONFIG_SECTION } from "@/config";
 import { createCswapClient } from "@/cswap/client";
 import { SUPPORTED_SCHEMA_VERSION } from "@/cswap/types";
+import { createDashboard } from "@/dashboard/panel";
 import { output } from "@/output";
 import { createPoller } from "@/status/poller";
 import { createStatusBar } from "@/status/statusBar";
+import { applyClaudeUsage, readClaudeUsageCache } from "@/usage/claudeCache";
+import { createUsageScanner, resolveClaudeDirectory } from "@/usage/scanner";
 
 /** Called by VS Code when the extension activates. */
 export function activate(context: vscode.ExtensionContext): void {
@@ -29,11 +33,19 @@ export function activate(context: vscode.ExtensionContext): void {
 
   let warnedAboutSchema = false;
   const poller = createPoller({
-    fetchList: client.list,
+    fetchList: async () => {
+      const list = await client.list();
+      // Claude Code's own reading is often newer than cswap's
+      const cache = await readClaudeUsageCache(
+        resolveClaudeDirectory(config.claudeDirectory()),
+      );
+      return applyClaudeUsage(list, cache, Date.now());
+    },
     getIntervalMs: config.pollIntervalMs,
     log: output.info,
     onChange: (state) => {
       statusBar.update(state);
+      dashboard.update();
       installCswap.offerWhenMissing(state);
       const version = state.list?.schemaVersion;
       if (
@@ -62,12 +74,24 @@ export function activate(context: vscode.ExtensionContext): void {
     log: output.info,
   });
 
+  const dashboard = createDashboard({
+    context,
+    poller,
+    scanner: createUsageScanner({
+      getDirectory: () => resolveClaudeDirectory(config.claudeDirectory()),
+      log: output.info,
+    }),
+    log: output.info,
+  });
+
   context.subscriptions.push(
     output.channel,
+    dashboard,
     addAccount,
     installCswap,
     statusBar,
     { dispose: poller.stop },
+    vscode.commands.registerCommand(COMMAND_OPEN_DASHBOARD, dashboard.open),
     vscode.commands.registerCommand(
       COMMAND_REFRESH,
       createRefreshCommand(poller),

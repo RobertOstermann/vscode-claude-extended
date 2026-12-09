@@ -41,11 +41,22 @@ The status bar shows the usage of the active account:
 
 ### Every account on hover
 
-Hover over the item to see every account with its plan, usage, reset times, and how the week is going. The tooltip has links to **Refresh** and **Switch**. Clicking the item opens the account picker.
+Hover over the item to see every account with its plan, usage, reset times, and how the week is going. The tooltip has links to **Dashboard**, **Refresh**, and **Switch**. Clicking the item opens the dashboard.
+
+### Usage dashboard
+
+Click the status bar item (or run **Claude Code Extended: Open Usage Dashboard**) to open the dashboard. It follows your theme and has:
+
+- Every account as a card, with its Session and Weekly limits, a marker for where you would be at an even pace, reset times, and a warning when a limit will run out early. Inactive accounts have a **Switch** button.
+- Estimated cost, tokens, requests, and sessions for 7 days, 30 days, 90 days, or all time.
+- A daily cost chart split by model, the cost by model, and a breakdown of input, output, and cache tokens.
+- Tabs with every model, every project, and your most expensive sessions. Click a column heading to sort, and use the search box to find a model, project, or session. The search is fuzzy, so a typo still finds it.
+
+The numbers below the accounts come from the logs Claude Code writes on your computer (`~/.claude/projects`, or the folder in `CLAUDE_CONFIG_DIR` or the `claude-extended.claudeDirectory` setting). The extension only reads them, and nothing is sent anywhere. The cost is an estimate from the token counts and public per-token prices, for the models it knows. It is not your bill, and a subscription is not charged per token. A model without a known price is left out of the cost, and the dashboard says so.
 
 ### Switch accounts
 
-Use the **Switch** link in the tooltip, click the status bar item, or run **Claude Code Extended: Switch Account**.
+Use the **Switch** button in the dashboard, the **Switch** link in the tooltip, or run **Claude Code Extended: Switch Account**.
 
 Claude Code does not need a restart. On Linux and Windows it uses the new account from your next message. On macOS it can take about 30 seconds, because the login is cached. Reopen the Claude Code tab to apply it right away.
 
@@ -65,27 +76,29 @@ Anthropic rate limits the usage lookups. The extension does not make them worse:
 
 Open the Command Palette and type **Claude Code Extended**.
 
-| Command                                | What it does                                     |
-| -------------------------------------- | ------------------------------------------------ |
-| `Claude Code Extended: Switch Account` | Pick an account to switch to.                    |
-| `Claude Code Extended: Add Account`    | Open a terminal to sign in to another account.   |
-| `Claude Code Extended: Install cswap`  | Install cswap with `uv` or `pipx`, after asking. |
-| `Claude Code Extended: Refresh Usage`  | Ask cswap for the usage now.                     |
-| `Claude Code Extended: Show Output`    | Open the log, for troubleshooting.               |
+| Command                                      | What it does                                     |
+| -------------------------------------------- | ------------------------------------------------ |
+| `Claude Code Extended: Open Usage Dashboard` | Open the usage dashboard.                        |
+| `Claude Code Extended: Switch Account`       | Pick an account to switch to.                    |
+| `Claude Code Extended: Add Account`          | Open a terminal to sign in to another account.   |
+| `Claude Code Extended: Install cswap`        | Install cswap with `uv` or `pipx`, after asking. |
+| `Claude Code Extended: Refresh Usage`        | Ask cswap for the usage now.                     |
+| `Claude Code Extended: Show Output`          | Open the log, for troubleshooting.               |
 
 ## Settings
 
-| Setting                               | Default | Description                                                                               |
-| ------------------------------------- | ------- | ----------------------------------------------------------------------------------------- |
-| `claude-extended.executablePath`      | `cswap` | Path to `cswap`, if it is not on your `PATH`. Can only be set in your user settings.      |
-| `claude-extended.pollIntervalSeconds` | `120`   | How often to ask cswap for usage. Minimum 60.                                             |
-| `claude-extended.showWeekly`          | `true`  | Show the 7 day usage next to the 5 hour usage.                                            |
-| `claude-extended.statusBarAlignment`  | `right` | Which side of the status bar the item is on (`right` or `left`).                          |
-| `claude-extended.statusBarPriority`   | `100`   | Where the item is on its side. A higher number is further to the left.                    |
-| `claude-extended.staleAfterMinutes`   | `30`    | How long to show the last known numbers when usage cannot be refreshed. After that: `--`. |
-| `claude-extended.highlightUsage`      | `false` | Color the status bar background when usage is high.                                       |
-| `claude-extended.warningThreshold`    | `70`    | Percent from which the status bar gets the warning color (needs `highlightUsage`).        |
-| `claude-extended.criticalThreshold`   | `85`    | Percent from which the status bar gets the error color (needs `highlightUsage`).          |
+| Setting                               | Default | Description                                                                                                              |
+| ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `claude-extended.executablePath`      | `cswap` | Path to `cswap`, if it is not on your `PATH`. Can only be set in your user settings.                                     |
+| `claude-extended.claudeDirectory`     | empty   | Folder with your Claude Code data, for the dashboard. Empty uses `CLAUDE_CONFIG_DIR` or `~/.claude`. User settings only. |
+| `claude-extended.pollIntervalSeconds` | `120`   | How often to ask cswap for usage. Minimum 60.                                                                            |
+| `claude-extended.showWeekly`          | `true`  | Show the 7 day usage next to the 5 hour usage.                                                                           |
+| `claude-extended.statusBarAlignment`  | `right` | Which side of the status bar the item is on (`right` or `left`).                                                         |
+| `claude-extended.statusBarPriority`   | `100`   | Where the item is on its side. A higher number is further to the left.                                                   |
+| `claude-extended.staleAfterMinutes`   | `30`    | How long to show the last known numbers when usage cannot be refreshed. After that: `--`.                                |
+| `claude-extended.highlightUsage`      | `false` | Color the status bar background when usage is high.                                                                      |
+| `claude-extended.warningThreshold`    | `70`    | Percent from which the status bar gets the warning color (needs `highlightUsage`).                                       |
+| `claude-extended.criticalThreshold`   | `85`    | Percent from which the status bar gets the error color (needs `highlightUsage`).                                         |
 
 ## Notes
 

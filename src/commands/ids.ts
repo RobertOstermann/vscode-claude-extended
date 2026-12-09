@@ -6,3 +6,4 @@ export const COMMAND_SIGN_IN_AGAIN = "claude-extended.signInAgain";
 export const COMMAND_REFRESH = "claude-extended.refresh";
 export const COMMAND_SHOW_OUTPUT = "claude-extended.showOutput";
 export const COMMAND_INSTALL_CSWAP = "claude-extended.installCswap";
+export const COMMAND_OPEN_DASHBOARD = "claude-extended.openDashboard";

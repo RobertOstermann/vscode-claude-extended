@@ -3,6 +3,7 @@ import * as vscode from "vscode";
 import {
   COMMAND_ADD_ACCOUNT,
   COMMAND_INSTALL_CSWAP,
+  COMMAND_OPEN_DASHBOARD,
   COMMAND_REFRESH,
   COMMAND_SHOW_OUTPUT,
   COMMAND_SIGN_IN_AGAIN,
@@ -24,6 +25,7 @@ import { readAccount } from "@/status/reading";
 const TRUSTED_COMMANDS = [
   COMMAND_ADD_ACCOUNT,
   COMMAND_INSTALL_CSWAP,
+  COMMAND_OPEN_DASHBOARD,
   COMMAND_REFRESH,
   COMMAND_SHOW_OUTPUT,
   COMMAND_SIGN_IN_AGAIN,
@@ -346,6 +348,7 @@ export const buildTooltip = (
   }
 
   const footer = [
+    commandLink(vscode.l10n.t("$(graph) Dashboard"), COMMAND_OPEN_DASHBOARD),
     commandLink(vscode.l10n.t("$(refresh) Refresh"), COMMAND_REFRESH),
   ];
   if (state.list) {
