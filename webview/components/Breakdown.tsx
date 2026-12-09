@@ -109,6 +109,7 @@ export const ModelsTable = ({ summary }: { summary: UsageSummary }) => {
     <RankTable
       nameLabel={t("model")}
       searchLabel={t("searchModels")}
+      pagination={false}
       rows={summary.models.map((model) => ({
         key: model.model,
         name: formatModelName(model.model),
@@ -140,6 +141,7 @@ export const SessionsTable = ({ summary }: { summary: UsageSummary }) => {
     <RankTable
       nameLabel={t("session")}
       searchLabel={t("searchSessions")}
+      title={t("topSessions")}
       rows={summary.sessions.map((session) => ({
         key: session.sessionId,
         name: session.project,

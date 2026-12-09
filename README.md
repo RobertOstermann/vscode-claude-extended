@@ -50,7 +50,7 @@ Click the status bar item (or run **Claude Code Extended: Open Usage Dashboard**
 - Every account as a card, with its Session and Weekly limits, a marker for where you would be at an even pace, reset times, and a warning when a limit will run out early. Inactive accounts have a **Switch** button.
 - Estimated cost, tokens, requests, and sessions for 7 days, 30 days, 90 days, or all time.
 - A daily cost chart split by model, the cost by model, and a breakdown of input, output, and cache tokens.
-- Tabs with every model, every project, and your most expensive sessions. Click a column heading to sort, and use the search box to find a model, project, or session. The search is fuzzy, so a typo still finds it.
+- Tabs with every model, every project, and your most expensive sessions. Click a column heading to sort it, use the pages for long lists, and use the search box to find a model, project, or session. The search is fuzzy, so a typo still finds it.
 
 The numbers below the accounts come from the logs Claude Code writes on your computer (`~/.claude/projects`, or the folder in `CLAUDE_CONFIG_DIR` or the `claude-extended.claudeDirectory` setting). The extension only reads them, and nothing is sent anywhere. The cost is an estimate from the token counts and public per-token prices, for the models it knows. It is not your bill, and a subscription is not charged per token. A model without a known price is left out of the cost, and the dashboard says so.
 

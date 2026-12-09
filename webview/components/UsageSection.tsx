@@ -112,28 +112,13 @@ export const UsageSection = ({ usage }: { usage: DashboardUsage }) => {
         </TabsPanel>
 
         <TabsPanel value="models">
-          <Card>
-            <CardContent>
-              <ModelsTable summary={summary} />
-            </CardContent>
-          </Card>
+          <ModelsTable summary={summary} />
         </TabsPanel>
         <TabsPanel value="projects">
-          <Card>
-            <CardContent>
-              <ProjectsTable summary={summary} />
-            </CardContent>
-          </Card>
+          <ProjectsTable summary={summary} />
         </TabsPanel>
         <TabsPanel value="sessions">
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("topSessions")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <SessionsTable summary={summary} />
-            </CardContent>
-          </Card>
+          <SessionsTable summary={summary} />
         </TabsPanel>
       </Tabs>
 

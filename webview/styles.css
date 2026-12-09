@@ -28,6 +28,11 @@
   --primary-foreground: var(--vscode-button-foreground);
   --secondary: var(--vscode-button-secondaryBackground);
   --secondary-foreground: var(--vscode-button-secondaryForeground);
+  --popover: var(--vscode-editorWidget-background, var(--background));
+  --popover-foreground: var(
+    --vscode-editorWidget-foreground,
+    var(--foreground)
+  );
   --accent: var(--vscode-list-hoverBackground);
   --accent-foreground: var(--vscode-list-hoverForeground, var(--foreground));
   --ring: var(--vscode-focusBorder);
@@ -76,6 +81,8 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-ring: var(--ring);
@@ -108,6 +115,19 @@
   }
   button {
     cursor: pointer;
+  }
+  /* Scrollbars (of the tables) in the colors of the theme */
+  body.vscode-dark {
+    color-scheme: dark;
+  }
+  body.vscode-light {
+    color-scheme: light;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--vscode-scrollbarSlider-background);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--vscode-scrollbarSlider-hoverBackground);
   }
   /*
    * TanStack Charts sets this as an inline style on its SVG, which the Content
