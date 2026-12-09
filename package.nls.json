@@ -1,0 +1,23 @@
+{
+  "displayName": "Claude Code Extended",
+  "description": "Show Claude Code usage in the status bar and switch accounts with cswap (claude-swap). Unofficial; not affiliated with Anthropic.",
+  "command.category": "Claude Code Extended",
+  "command.switchAccount.title": "Switch Account",
+  "command.addAccount.title": "Add Account",
+  "command.installCswap.title": "Install cswap",
+  "command.refresh.title": "Refresh Usage",
+  "command.showOutput.title": "Show Output",
+  "command.signInAgain.title": "Sign In Again",
+  "config.title": "Claude Code Extended",
+  "config.executablePath": "Path to the `cswap` executable. Only needed if `cswap` is not on your `PATH`.",
+  "config.pollIntervalSeconds": "How often to ask `cswap` for usage, in seconds. cswap caches usage and backs off when Anthropic rate limits it, so asking more often does not help. Minimum 60.",
+  "config.showWeekly": "Show the 7 day usage in the status bar, next to the 5 hour usage.",
+  "config.statusBarAlignment": "Which side of the status bar the item is on.",
+  "config.statusBarAlignment.right": "The right side (default).",
+  "config.statusBarAlignment.left": "The left side.",
+  "config.statusBarPriority": "Where the item is placed on its side of the status bar. A higher number is further to the left. Items with the same number are ordered by the editor.",
+  "config.staleAfterMinutes": "When usage could not be refreshed, show the last known numbers for this many minutes. After that they are shown as unknown.",
+  "config.highlightUsage": "Color the status bar background when usage is high. Off by default.",
+  "config.warningThreshold": "Usage (percent) from which the status bar gets the warning color. Only used when `#claude-extended.highlightUsage#` is on.",
+  "config.criticalThreshold": "Usage (percent) from which the status bar gets the error color. Only used when `#claude-extended.highlightUsage#` is on."
+}

@@ -1,0 +1,232 @@
+{
+  "name": "claude-extended",
+  "displayName": "%displayName%",
+  "version": "0.1.0",
+  "description": "%description%",
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "Claude",
+    "Claude Code",
+    "cswap",
+    "claude-swap",
+    "usage",
+    "status bar",
+    "accounts"
+  ],
+  "homepage": "https://github.com/RobertOstermann/vscode-claude-extended",
+  "bugs": {
+    "url": "https://github.com/RobertOstermann/vscode-claude-extended/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RobertOstermann/vscode-claude-extended"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Robert Ostermann",
+    "url": "https://github.com/RobertOstermann"
+  },
+  "publisher": "RobertOstermann",
+  "type": "module",
+  "main": "./dist/extension.cjs",
+  "scripts": {
+    "audit": "tsx scripts/npm-audit-checks.ts",
+    "build": "node scripts/build.ts",
+    "check:fixtures": "tsx scripts/check-fixtures.ts",
+    "checks": "tsx scripts/code-checks.ts",
+    "codegen:translations": "tsx scripts/translations/generate-translation-bundle.ts",
+    "codegen:translations:generate": "tsx scripts/translations/generate-translations.ts -t",
+    "fix": "eslint --fix",
+    "preinstall": "npx only-allow npm && node scripts/node-version-checks.ts",
+    "lint": "eslint",
+    "setup": "node scripts/setup.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "ts:check": "node node_modules/typescript-7/bin/tsc --skipLibCheck --noEmit",
+    "validate:translations": "tsx scripts/translations/validate-translations.ts",
+    "vscode:prepublish": "npm run build -- --minify",
+    "watch": "npm run build -- --watch"
+  },
+  "l10n": "./l10n",
+  "contributes": {
+    "commands": [
+      {
+        "command": "claude-extended.switchAccount",
+        "category": "%command.category%",
+        "title": "%command.switchAccount.title%"
+      },
+      {
+        "command": "claude-extended.addAccount",
+        "category": "%command.category%",
+        "title": "%command.addAccount.title%"
+      },
+      {
+        "command": "claude-extended.installCswap",
+        "category": "%command.category%",
+        "title": "%command.installCswap.title%"
+      },
+      {
+        "command": "claude-extended.refresh",
+        "category": "%command.category%",
+        "title": "%command.refresh.title%"
+      },
+      {
+        "command": "claude-extended.showOutput",
+        "category": "%command.category%",
+        "title": "%command.showOutput.title%"
+      },
+      {
+        "command": "claude-extended.signInAgain",
+        "category": "%command.category%",
+        "title": "%command.signInAgain.title%"
+      }
+    ],
+    "configuration": {
+      "title": "%config.title%",
+      "properties": {
+        "claude-extended.executablePath": {
+          "type": "string",
+          "default": "cswap",
+          "markdownDescription": "%config.executablePath%",
+          "scope": "machine"
+        },
+        "claude-extended.pollIntervalSeconds": {
+          "type": "number",
+          "default": 120,
+          "minimum": 60,
+          "maximum": 3600,
+          "markdownDescription": "%config.pollIntervalSeconds%"
+        },
+        "claude-extended.showWeekly": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "%config.showWeekly%"
+        },
+        "claude-extended.statusBarAlignment": {
+          "type": "string",
+          "enum": [
+            "right",
+            "left"
+          ],
+          "enumDescriptions": [
+            "%config.statusBarAlignment.right%",
+            "%config.statusBarAlignment.left%"
+          ],
+          "default": "right",
+          "markdownDescription": "%config.statusBarAlignment%"
+        },
+        "claude-extended.statusBarPriority": {
+          "type": "number",
+          "default": 100,
+          "markdownDescription": "%config.statusBarPriority%"
+        },
+        "claude-extended.staleAfterMinutes": {
+          "type": "number",
+          "default": 30,
+          "minimum": 1,
+          "maximum": 1440,
+          "markdownDescription": "%config.staleAfterMinutes%"
+        },
+        "claude-extended.highlightUsage": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "%config.highlightUsage%"
+        },
+        "claude-extended.warningThreshold": {
+          "type": "number",
+          "default": 70,
+          "minimum": 1,
+          "maximum": 100,
+          "markdownDescription": "%config.warningThreshold%"
+        },
+        "claude-extended.criticalThreshold": {
+          "type": "number",
+          "default": 85,
+          "minimum": 1,
+          "maximum": 100,
+          "markdownDescription": "%config.criticalThreshold%"
+        }
+      }
+    },
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "claude-extended.signInAgain",
+          "when": "false"
+        }
+      ]
+    }
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "overrides": {
+    "eslint-plugin-tsdoc": {
+      "@typescript-eslint/utils": {
+        "@typescript-eslint/typescript-estree": {
+          "minimatch": "11.0.11"
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cspell/eslint-plugin": "10.7.0",
+    "@eslint/js": "9.39.5",
+    "@inquirer/prompts": "9.0.0",
+    "@ostermann/eslint-config": "0.0.6",
+    "@ostermann/prettier-config": "0.0.4",
+    "@stylistic/eslint-plugin": "6.1.0",
+    "@tanstack/eslint-plugin-query": "5.108.7",
+    "@tanstack/eslint-plugin-router": "1.163.0",
+    "@types/node": "24.19.2",
+    "@types/vscode": "1.90.0",
+    "chalk": "6.0.1",
+    "cli-spinners": "3.4.0",
+    "commander": "15.1.0",
+    "esbuild": "0.28.2",
+    "eslint": "9.39.5",
+    "eslint-config-prettier": "10.2.0",
+    "eslint-import-resolver-typescript": "4.4.6",
+    "eslint-plugin-better-tailwindcss": "4.12.0",
+    "eslint-plugin-check-file": "3.3.2",
+    "eslint-plugin-i18next": "6.1.5",
+    "eslint-plugin-import": "2.32.0",
+    "eslint-plugin-import-newlines": "1.4.1",
+    "eslint-plugin-no-relative-import-paths": "1.7.3",
+    "eslint-plugin-package-json": "1.15.0",
+    "eslint-plugin-prettier": "5.5.7",
+    "eslint-plugin-react": "7.37.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-simple-import-sort": "14.0.0",
+    "eslint-plugin-tsdoc": "0.5.4",
+    "eslint-plugin-unused-imports": "4.4.1",
+    "jsonschema": "1.5.0",
+    "prettier": "3.10.2",
+    "prettier-plugin-jsdoc": "1.8.1",
+    "prettier-plugin-packagejson": "3.1.0",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "typescript-7": "npm:typescript@7.0.2",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": "24.x",
+    "vscode": "^1.90.0"
+  },
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#262624",
+    "theme": "dark"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  }
+}

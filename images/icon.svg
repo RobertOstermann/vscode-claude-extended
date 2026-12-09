@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="48" fill="#262624"/>
+  <!-- usage gauge: the track, and the part that is used -->
+  <path d="M70 186 A82 82 0 1 1 186 186" fill="none" stroke="#454541" stroke-width="22" stroke-linecap="round"/>
+  <path d="M70 186 A82 82 0 0 1 165.2 54.9" fill="none" stroke="#D97757" stroke-width="22" stroke-linecap="round"/>
+  <!-- swap arrows -->
+  <path d="M100 114 H156 M138 96 L156 114 L138 132" fill="none" stroke="#FAF9F5" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M156 152 H100 M118 134 L100 152 L118 170" fill="none" stroke="#FAF9F5" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

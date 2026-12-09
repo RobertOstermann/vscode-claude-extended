@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "activeAccountNumber": 1,
+  "accounts": [
+    {
+      "number": 1,
+      "email": "user1@example.com",
+      "organizationName": "user1@example.com",
+      "organizationUuid": "00000000-0000-0000-0000-000000000001",
+      "isOrganization": true,
+      "active": true,
+      "usageStatus": "unavailable",
+      "usage": null,
+      "loginExpiresAt": "2027-01-06T19:22:03Z",
+      "plan": {
+        "label": "Pro",
+        "tier": "default_claude_ai",
+        "organizationType": "claude_pro",
+        "billingType": "stripe_subscription",
+        "subscriptionStatus": "active",
+        "expired": false,
+        "fetchedAt": "2026-12-09T15:08:57Z"
+      },
+      "usageError": "http-429",
+      "usageRetryAt": "2026-12-09T15:42:00Z",
+      "lastGoodUsage": {
+        "fiveHour": {
+          "pct": 6.0,
+          "resetsAt": "2026-12-09T20:10:00.403507+00:00",
+          "countdown": "4h 32m",
+          "clock": "14:10"
+        },
+        "sevenDay": {
+          "pct": 18.0,
+          "resetsAt": "2026-12-13T04:00:00.403531+00:00",
+          "countdown": "3d 12h",
+          "clock": "Dec 12 22:00",
+          "expectedPct": 49.8,
+          "aheadOfPace": false,
+          "projectedExhaustionAt": "2026-12-25T12:25:17Z",
+          "willLastToReset": true
+        }
+      },
+      "lastGoodFetchedAt": "2026-12-09T15:35:45Z",
+      "lastGoodAgeSeconds": 380.0
+    },
+    {
+      "number": 2,
+      "email": "user2@example.com",
+      "organizationName": "Example Org",
+      "organizationUuid": "00000000-0000-0000-0000-000000000002",
+      "isOrganization": true,
+      "active": false,
+      "usageStatus": "relogin_required",
+      "usage": null,
+      "loginExpiresAt": "2027-01-06T02:07:55Z",
+      "plan": {
+        "label": "Enterprise",
+        "tier": "default_claude_zero",
+        "organizationType": "claude_enterprise",
+        "billingType": "stripe_subscription_enterprise_self_serve",
+        "subscriptionStatus": "active",
+        "expired": false,
+        "fetchedAt": "2026-12-09T15:08:57Z"
+      }
+    }
+  ]
+}

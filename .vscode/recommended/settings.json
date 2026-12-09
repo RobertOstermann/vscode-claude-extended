@@ -1,0 +1,100 @@
+{
+  /* Editor */
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  /* Explorer */
+  "explorer.fileNesting.patterns": {
+    "eslint.config.js": "prettier.config.js, .prettierignore",
+    "tsconfig.json": ".editorconfig, tsconfig.*.json",
+    "README.md": "CHANGELOG.md"
+  },
+  /* Files */
+  "files.associations": {
+    ".prettierrc": "jsonc"
+  },
+  "files.exclude": {
+    "**/.claude": false
+  },
+  /* Search */
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/*.code-search": true,
+    // Only allow searching the English (en-US) translations
+    "**/src/assets/locales/[a-df-z]*/**": true,
+    "**/src/assets/locales/e[a-mo-z]*/**": true,
+    "**/src/assets/locales/en[a-oq-zA-Z]*/**": true,
+    "**/src/assets/locales/en-[A-TV-Z]*/**": true
+  },
+  "search.useIgnoreFiles": false,
+  /* Extensions */
+  // ESLint
+  "editor.codeActionsOnSave": ["source.fixAll.eslint"],
+  "eslint.format.enable": true,
+  // Git Prefix
+  // "gitPrefix.pattern": "(?:feature\\/RO_)?([^_]+).*",
+  // "gitPrefix.pattern": "(?:feature\\/RO_)?([^-]+-\\d+).*",
+  "gitPrefix.pattern": "(?:feature\\/RO_)?([^-]+-\\d+(?:-\\d+)*).*",
+  "gitPrefix.replacement": "$1 : ",
+  // i18n Ally
+  // VS Code's own files: `package.nls*.json` (package.json strings) and
+  // `l10n/bundle.l10n*.json` (strings in the code). The keys are flat, and
+  // English is the source. The files are generated, so they are read only.
+  "i18n-ally.annotations": true,
+  "i18n-ally.annotationInPlace": false,
+  "i18n-ally.displayLanguage": "en",
+  "i18n-ally.ignoreMissingKeys": true,
+  "i18n-ally.keepFulfilled": true,
+  "i18n-ally.keystyle": "flat",
+  "i18n-ally.localesPaths": ["l10n", "."],
+  "i18n-ally.namespace": true,
+  "i18n-ally.pathMatcher": "{namespace}.{locale}.json",
+  "i18n-ally.problems.disabled": true,
+  "i18n-ally.readonly": true,
+  "i18n-ally.sourceLanguage": "en",
+  "i18n-ally.translate.deepl.useFreeApiEntry": true,
+  "i18n-ally.translate.engines": ["deepl", "google-cn", "google"],
+  "i18n-ally.regex.usageMatchAppend": [
+    // vscode.l10n.t("text")
+    "l10n\\.t\\(\\s*['\"`]([^'\"`]+)['\"`]"
+  ],
+  /* File Types */
+  // Javascript
+  "[javascript]": {
+    "editor.defaultColorDecorators": "always"
+  },
+  // Typescript
+  "[typescript]": {
+    "editor.defaultColorDecorators": "always"
+  },
+  "js/ts.tsdk.promptToUseWorkspaceVersion": true,
+  "js/ts.format.semicolons": "insert",
+  // - Exclude from import suggestions. These imports should only be used in specific components
+  "js/ts.preferences.autoImportSpecifierExcludeRegexes": [
+    "cmdk",
+    "ramda",
+    "zod/mini",
+    "zod/v3",
+    "zod/v4",
+    "zod/v4-mini"
+  ],
+  "js/ts.preferences.importModuleSpecifier": "non-relative",
+  "js/ts.preferences.includePackageJsonAutoImports": "on",
+  "js/ts.preferences.quoteStyle": "double",
+  "js/ts.updateImportsOnFileMove.enabled": "always",
+  "js/ts.tsdk.path": "node_modules/typescript/lib",
+  // JSON
+  // "json.schemas": [
+  //   {
+  //     "fileMatch": ["src/assets/locales/**/language.json"],
+  //     "url": "./config/translations/language.schema.json"
+  //   },
+  //   {
+  //     "fileMatch": ["src/assets/locales/**/translation.json"],
+  //     "url": "./config/translations/translation.schema.json"
+  //   }
+  // ],
+  /* Other */
+  "git.branchPrefix": "feature/RO_",
+  "npm.packageManager": "npm",
+  "better-todo-tree.tree.scanMode": "workspace"
+}

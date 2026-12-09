@@ -1,1 +1,102 @@
-# vscode-claude-extended
+# Claude Code Extended
+
+<p align="center">
+  <img src="images/icon.png" width="128" alt="Claude Code Extended">
+</p>
+
+See your Claude Code usage in the VS Code status bar, and switch between your Claude accounts without leaving the editor.
+
+It is a small add-on for [claude-swap](https://github.com/realiti4/claude-swap) (`cswap`). **It needs claude-swap to work.** The extension only shows what `cswap` reports and runs `cswap` commands. It never talks to the Anthropic API itself, and it never sees your tokens.
+
+> **Unofficial.** This extension is not made by or affiliated with Anthropic or the author of claude-swap. "Claude" is a trademark of Anthropic.
+
+## Get started
+
+1. **Install cswap.** If it is missing, the extension offers to install it for you (see [Install cswap](#install-cswap)). Or do it yourself:
+
+   ```bash
+   uv tool install claude-swap
+   # or
+   pipx install claude-swap
+   ```
+
+2. **Add an account.** Sign in to Claude Code, then run `cswap add`. To add more accounts, run `cswap login`, or use **Claude Code Extended: Add Account**.
+3. **Install this extension.** The status bar item appears once the editor has started.
+
+Check that cswap works with `cswap list --json`.
+
+## Features
+
+### Usage at a glance
+
+The status bar shows the usage of the active account:
+
+```text
+6% · 18%
+```
+
+- The first number is the 5 hour limit and the second is the 7 day limit. The tooltip labels them Session and Weekly and shows a bar for each.
+- If the numbers could not be refreshed, you see the last known values, and the tooltip says how old they are.
+- `--` means the number is unknown, for example because the window has already reset, or the reading is too old.
+
+### Every account on hover
+
+Hover over the item to see every account with its plan, usage, reset times, and how the week is going. The tooltip has links to **Refresh** and **Switch**. Clicking the item opens the account picker.
+
+### Switch accounts
+
+Use the **Switch** link in the tooltip, click the status bar item, or run **Claude Code Extended: Switch Account**.
+
+Claude Code does not need a restart. On Linux and Windows it uses the new account from your next message. On macOS it can take about 30 seconds, because the login is cached. Reopen the Claude Code tab to apply it right away.
+
+### Add an account, or sign in again
+
+**Claude Code Extended: Add Account** opens a terminal that runs `cswap login`. If an account's login has expired, its entry in the tooltip has a **Sign in again** link.
+
+### Install cswap
+
+If `cswap` is not found, the status bar says so, and the extension offers to install it. Nothing runs until you confirm. It uses `uv tool install claude-swap` (or `pipx install claude-swap`), in a terminal you can see. If you have neither `uv` nor `pipx`, it opens their instructions instead. It never installs them for you.
+
+### Rate limits
+
+Anthropic rate limits the usage lookups. The extension does not make them worse: it only asks `cswap` (every 2 minutes by default), and `cswap` caches and backs off by itself. While it is limited, you see the last known numbers marked as stale, and the tooltip says when it will try again. There are no popups and no error colors for this.
+
+## Commands
+
+Open the Command Palette and type **Claude Code Extended**.
+
+| Command                                | What it does                                     |
+| -------------------------------------- | ------------------------------------------------ |
+| `Claude Code Extended: Switch Account` | Pick an account to switch to.                    |
+| `Claude Code Extended: Add Account`    | Open a terminal to sign in to another account.   |
+| `Claude Code Extended: Install cswap`  | Install cswap with `uv` or `pipx`, after asking. |
+| `Claude Code Extended: Refresh Usage`  | Ask cswap for the usage now.                     |
+| `Claude Code Extended: Show Output`    | Open the log, for troubleshooting.               |
+
+## Settings
+
+| Setting                               | Default | Description                                                                               |
+| ------------------------------------- | ------- | ----------------------------------------------------------------------------------------- |
+| `claude-extended.executablePath`      | `cswap` | Path to `cswap`, if it is not on your `PATH`. Can only be set in your user settings.      |
+| `claude-extended.pollIntervalSeconds` | `120`   | How often to ask cswap for usage. Minimum 60.                                             |
+| `claude-extended.showWeekly`          | `true`  | Show the 7 day usage next to the 5 hour usage.                                            |
+| `claude-extended.statusBarAlignment`  | `right` | Which side of the status bar the item is on (`right` or `left`).                          |
+| `claude-extended.statusBarPriority`   | `100`   | Where the item is on its side. A higher number is further to the left.                    |
+| `claude-extended.staleAfterMinutes`   | `30`    | How long to show the last known numbers when usage cannot be refreshed. After that: `--`. |
+| `claude-extended.highlightUsage`      | `false` | Color the status bar background when usage is high.                                       |
+| `claude-extended.warningThreshold`    | `70`    | Percent from which the status bar gets the warning color (needs `highlightUsage`).        |
+| `claude-extended.criticalThreshold`   | `85`    | Percent from which the status bar gets the error color (needs `highlightUsage`).          |
+
+## Notes
+
+- **Remote development.** The extension runs where your workspace runs (for example on an SSH host), and so does the `cswap` it uses. Install cswap there too.
+- **Privacy.** The extension reads only the output of `cswap`. Emails are shown in the tooltip and the picker. The log has command names, timings, and error messages, and no tokens.
+- **Troubleshooting.** Run **Claude Code Extended: Show Output**.
+
+## Contributing
+
+See [CLAUDE.md](.claude/CLAUDE.md) for the commands and conventions, and [docs/plan.md](docs/plan.md) for the plan. Changes are listed in the [change log](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE)
