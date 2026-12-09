@@ -7,8 +7,8 @@ import {
   COMMAND_SIGN_IN_AGAIN,
   COMMAND_SWITCH_ACCOUNT,
 } from "@/commands/ids";
+import { toErrorMessage } from "@/common/errors";
 import { config } from "@/config";
-import { getAccountName } from "@/cswap/accounts";
 import { buildAccounts } from "@/dashboard/accountsView";
 import { buildDashboardHtml, createNonce } from "@/dashboard/html";
 import { buildLabels } from "@/dashboard/labels";
@@ -17,7 +17,11 @@ import type {
   HostMessage,
   WebviewMessage,
 } from "@/dashboard/protocol";
-import { isWebviewMessage, USAGE_RANGES } from "@/dashboard/protocol";
+import {
+  DEFAULT_RANGE,
+  isWebviewMessage,
+  USAGE_RANGES,
+} from "@/dashboard/protocol";
 import type { Poller } from "@/status/poller";
 import { summarize } from "@/usage/aggregate";
 import {
@@ -25,6 +29,7 @@ import {
   filterByAccount,
   listAccountFilters,
   OTHER_SESSIONS,
+  toAttributionAccount,
 } from "@/usage/attribution";
 import type { UsageScanner } from "@/usage/scanner";
 import type { SessionOwner, UsageRange, UsageRecord } from "@/usage/types";
@@ -32,7 +37,6 @@ import type { SessionOwner, UsageRange, UsageRecord } from "@/usage/types";
 const VIEW_TYPE = "claude-extended.dashboard";
 const RANGE_KEY = "dashboardRange";
 const ACCOUNT_KEY = "dashboardAccount";
-const DEFAULT_RANGE: UsageRange = "30d";
 /** The logs are read again when the dashboard comes back after this long. */
 const RESCAN_AFTER_MS = 60_000;
 
@@ -78,25 +82,15 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
       type: "accounts",
       accounts: buildAccounts(
         state,
-        {
-          nowMs: Date.now(),
-          polledAtMs: state.polledAtMs,
-          staleAfterMs: config.staleAfterMs(),
-        },
-        {
-          warning: config.warningThreshold(),
-          critical: config.criticalThreshold(),
-        },
+        config.readContext(state.polledAtMs),
+        config.thresholds(),
       ),
     });
   };
 
   /** The accounts of cswap, as far as telling the sessions apart goes. */
   const attributionAccounts = () =>
-    (poller.getState().list?.accounts ?? []).map((account) => ({
-      name: getAccountName(account),
-      organizationUuid: account.organizationUuid ?? undefined,
-    }));
+    (poller.getState().list?.accounts ?? []).map(toAttributionAccount);
 
   const postUsage = (): void => {
     if (!records) {
@@ -147,7 +141,7 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
       scannedAtMs = Date.now();
       postUsage();
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = toErrorMessage(error);
       log(`Could not read the usage logs: ${message}`);
       post({ type: "usage", usage: { status: "error", message } });
     } finally {

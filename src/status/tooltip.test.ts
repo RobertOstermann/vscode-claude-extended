@@ -6,6 +6,7 @@ import { buildTooltip } from "@/status/tooltip";
 import { loadList } from "~/helpers";
 
 const fetchedAtMs = Date.parse("2026-12-09T15:35:45Z");
+const thresholds = { warning: 70, critical: 85 };
 
 const stateOf = (overrides: Partial<PollerState>): PollerState => ({
   phase: "ready",
@@ -20,11 +21,15 @@ const stateOf = (overrides: Partial<PollerState>): PollerState => ({
 /** The tooltip `minutes` after the reading, as Markdown text. */
 const render = (state: PollerState, minutes = 1): string => {
   const nowMs = fetchedAtMs + minutes * 60_000;
-  const tooltip = buildTooltip(state, {
-    nowMs,
-    polledAtMs: state.polledAtMs ?? nowMs,
-    staleAfterMs: 30 * 60_000,
-  });
+  const tooltip = buildTooltip(
+    state,
+    {
+      nowMs,
+      polledAtMs: state.polledAtMs ?? nowMs,
+      staleAfterMs: 30 * 60_000,
+    },
+    thresholds,
+  );
   return (tooltip as unknown as { value: string }).value;
 };
 
@@ -173,11 +178,15 @@ describe("errors", () => {
 
 describe("safety", () => {
   it("only allows this extension's commands and the settings command", () => {
-    const tooltip = buildTooltip(withList(loadList("list-ok.json")), {
-      nowMs: fetchedAtMs,
-      polledAtMs: fetchedAtMs,
-      staleAfterMs: 30 * 60_000,
-    }) as unknown as {
+    const tooltip = buildTooltip(
+      withList(loadList("list-ok.json")),
+      {
+        nowMs: fetchedAtMs,
+        polledAtMs: fetchedAtMs,
+        staleAfterMs: 30 * 60_000,
+      },
+      thresholds,
+    ) as unknown as {
       isTrusted: { enabledCommands: string[] };
       supportThemeIcons: boolean;
     };
@@ -232,11 +241,11 @@ describe("colors and extra details", () => {
 
   it("allows HTML so the colors show", () => {
     const nowMs = fetchedAtMs;
-    const tooltip = buildTooltip(withList(loadList("list-ok.json")), {
-      nowMs,
-      polledAtMs: nowMs,
-      staleAfterMs: 30 * 60_000,
-    });
+    const tooltip = buildTooltip(
+      withList(loadList("list-ok.json")),
+      { nowMs, polledAtMs: nowMs, staleAfterMs: 30 * 60_000 },
+      thresholds,
+    );
     expect((tooltip as unknown as { supportHtml: boolean }).supportHtml).toBe(
       true,
     );
@@ -293,7 +302,7 @@ describe("estimated cost", () => {
     const tooltip = buildTooltip(
       withList(list),
       { nowMs, polledAtMs: nowMs, staleAfterMs: 30 * 60_000 },
-      undefined,
+      thresholds,
       costs,
     );
     return plain((tooltip as unknown as { value: string }).value);

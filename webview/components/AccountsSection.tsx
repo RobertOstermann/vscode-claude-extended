@@ -16,6 +16,7 @@ import { postMessage } from "@webview/lib/vscode";
 import {
   ArrowLeftRight,
   CircleAlert,
+  Clock,
   Download,
   History,
   Info,
@@ -25,15 +26,12 @@ import {
   TriangleAlert,
 } from "lucide-react";
 
+import { formatClock, formatDuration } from "@/common/format";
 import type {
   DashboardAccount,
   DashboardAccounts,
   DashboardWindow,
 } from "@/dashboard/protocol";
-import { formatClock, formatDuration } from "@/status/format";
-
-/** The login is mentioned when it expires within this time. */
-const LOGIN_WARNING_MS = 7 * 24 * 60 * 60_000;
 
 const toneText = {
   success: "text-success",
@@ -123,9 +121,6 @@ const AccountCard = ({
   nowMs: number;
 }) => {
   const { t, locale } = useI18n();
-  const loginSoon =
-    account.loginExpiresAtMs !== undefined &&
-    account.loginExpiresAtMs - nowMs < LOGIN_WARNING_MS;
   const { notice } = account;
 
   return (
@@ -196,17 +191,28 @@ const AccountCard = ({
           </Alert>
         )}
 
-        {(account.staleSinceMs !== undefined ||
-          loginSoon ||
+        {(account.updatedAtMs !== undefined ||
+          account.staleSinceMs !== undefined ||
+          account.loginExpiresAtMs !== undefined ||
           account.planExpired) && (
           <div className="space-y-1 text-[11px]">
-            {account.staleSinceMs !== undefined && (
+            {account.staleSinceMs !== undefined ? (
               <p className="flex items-center gap-1.5 text-muted-foreground">
                 <History className="size-3" />
                 {t("readingFrom", formatDuration(nowMs - account.staleSinceMs))}
               </p>
+            ) : (
+              account.updatedAtMs !== undefined && (
+                <p className="flex items-center gap-1.5 text-muted-foreground">
+                  <Clock className="size-3" />
+                  {t(
+                    "updatedAt",
+                    formatClock(account.updatedAtMs, nowMs, locale),
+                  )}
+                </p>
+              )
             )}
-            {loginSoon && account.loginExpiresAtMs !== undefined && (
+            {account.loginExpiresAtMs !== undefined && (
               <p className="flex items-center gap-1.5 text-warning">
                 <KeyRound className="size-3" />
                 {t(

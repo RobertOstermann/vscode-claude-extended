@@ -181,4 +181,28 @@ describe("logging", () => {
     );
     expect(log.mock.calls.join("\n")).not.toContain("@");
   });
+
+  it("warns once about a schema version it does not know", async () => {
+    const newer = JSON.stringify({
+      ...JSON.parse(readFixture("list-ok.json")),
+      schemaVersion: 99,
+    });
+    answerWith({ cswap: { stdout: newer } });
+    const log = vi.fn();
+    const client = createCswapClient({ getExecutable: () => "cswap", log });
+    await client.list();
+    await client.list();
+    const warnings = log.mock.calls.filter(([line]) =>
+      String(line).includes("schema version 99"),
+    );
+    expect(warnings).toHaveLength(1);
+  });
+
+  it("does not warn about the known schema version", async () => {
+    answerWith({ cswap: { stdout: readFixture("list-ok.json") } });
+    const log = vi.fn();
+    const client = createCswapClient({ getExecutable: () => "cswap", log });
+    await client.list();
+    expect(log.mock.calls.join("\n")).not.toContain("schema version");
+  });
 });

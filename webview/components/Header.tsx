@@ -14,15 +14,17 @@ import { cn } from "@webview/lib/cn";
 import { useI18n } from "@webview/lib/I18n";
 import { RefreshCw } from "lucide-react";
 
+import type { LabelKey } from "@/dashboard/labelKeys";
 import type { DashboardAccountOption } from "@/dashboard/protocol";
+import { USAGE_RANGES } from "@/dashboard/protocol";
 import type { UsageRange } from "@/usage/types";
 
-const RANGES = [
-  { value: "7d", label: "range7d" },
-  { value: "30d", label: "range30d" },
-  { value: "90d", label: "range90d" },
-  { value: "all", label: "rangeAll" },
-] as const;
+const RANGE_LABELS: Record<UsageRange, LabelKey> = {
+  "7d": "range7d",
+  "30d": "range30d",
+  "90d": "range90d",
+  all: "rangeAll",
+};
 
 export const Header = ({
   range,
@@ -76,9 +78,9 @@ export const Header = ({
             if (next) onRangeChange(next);
           }}
         >
-          {RANGES.map(({ value, label }) => (
+          {USAGE_RANGES.map((value) => (
             <ToggleGroupItem key={value} value={value}>
-              {t(label)}
+              {t(RANGE_LABELS[value])}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>

@@ -1,10 +1,16 @@
 import * as vscode from "vscode";
 
+import { COMMAND_SWITCH_ACCOUNT } from "@/commands/ids";
+import { toErrorMessage } from "@/common/errors";
 import { config } from "@/config";
-import { getAccountName, getOrganizationName } from "@/cswap/accounts";
+import {
+  getAccountDetails,
+  getAccountIcon,
+  getAccountName,
+} from "@/cswap/accounts";
 import type { CswapClient } from "@/cswap/client";
 import type { CswapAccount } from "@/cswap/types";
-import { describeError } from "@/status/describeError";
+import { describeError } from "@/messages/describeError";
 import type { Poller } from "@/status/poller";
 import { formatWindows, readAccount } from "@/status/reading";
 
@@ -38,20 +44,13 @@ const pickAccount = async (
   accounts: CswapAccount[],
   poller: Poller,
 ): Promise<CswapAccount | "add" | undefined> => {
-  const state = poller.getState();
-  const context = {
-    nowMs: Date.now(),
-    polledAtMs: state.polledAtMs,
-    staleAfterMs: config.staleAfterMs(),
-  };
+  const context = config.readContext(poller.getState().polledAtMs);
   const accountItems: AccountItem[] = accounts.map((account) => {
     const reading = readAccount(account, context);
     return {
       account,
-      label: `${account.active ? "$(circle-filled)" : "$(circle-outline)"} ${getAccountName(account)}`,
-      description: [getOrganizationName(account), account.plan?.label]
-        .filter(Boolean)
-        .join(" · "),
+      label: `${getAccountIcon(account)} ${getAccountName(account)}`,
+      description: getAccountDetails(account).join(" · "),
       detail:
         reading.source === "none"
           ? vscode.l10n.t("Usage unavailable")
@@ -75,14 +74,21 @@ const pickAccount = async (
   return picked === addItem ? "add" : (picked as AccountItem).account;
 };
 
-/**
- * Creates the handler of the switch command. The status bar tooltip calls it
- * with an account number; the status bar click calls it with nothing, which
- * opens a quick pick.
- */
-export const createSwitchAccountCommand =
-  (deps: Dependencies) =>
-  async (target?: unknown): Promise<void> => {
+/** The switch command, and what to clean up. */
+export type SwitchAccountCommand = {
+  /**
+   * Switches to an account. The status bar tooltip passes an account number;
+   * the Command Palette passes nothing, which opens a quick pick.
+   */
+  run: (target?: unknown) => Promise<void>;
+  dispose: () => void;
+};
+
+/** Creates and registers the switch command. */
+export const createSwitchAccountCommand = (
+  deps: Dependencies,
+): SwitchAccountCommand => {
+  const run = async (target?: unknown): Promise<void> => {
     const list = deps.poller.getState().list;
     if (!list) {
       if (deps.poller.getState().error?.kind === "not-installed") {
@@ -121,7 +127,7 @@ export const createSwitchAccountCommand =
       );
     } catch (error) {
       deps.log(
-        `Switching to account ${account.number} failed: ${error instanceof Error ? error.message : String(error)}`,
+        `Switching to account ${account.number} failed: ${toErrorMessage(error)}`,
       );
       const message = describeError(error);
       void vscode.window.showErrorMessage(
@@ -130,3 +136,10 @@ export const createSwitchAccountCommand =
     }
     await deps.poller.refresh();
   };
+
+  const registration = vscode.commands.registerCommand(
+    COMMAND_SWITCH_ACCOUNT,
+    run,
+  );
+  return { run, dispose: () => registration.dispose() };
+};

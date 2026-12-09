@@ -1,29 +1,20 @@
 import * as vscode from "vscode";
 
 import { createAddAccountCommand } from "@/commands/addAccount";
-import {
-  COMMAND_ADD_ACCOUNT,
-  COMMAND_INSTALL_CSWAP,
-  COMMAND_OPEN_DASHBOARD,
-  COMMAND_REFRESH,
-  COMMAND_SHOW_OUTPUT,
-  COMMAND_SIGN_IN_AGAIN,
-  COMMAND_SWITCH_ACCOUNT,
-} from "@/commands/ids";
+import { COMMAND_OPEN_DASHBOARD, COMMAND_SHOW_OUTPUT } from "@/commands/ids";
 import { createInstallCswapCommand } from "@/commands/installCswap";
 import { createRefreshCommand } from "@/commands/refresh";
 import { createSwitchAccountCommand } from "@/commands/switchAccount";
-import { affectsConfig, config, CONFIG_SECTION } from "@/config";
+import { createLatest } from "@/common/latest";
+import { affectsConfig, config, SETTING_IDS } from "@/config";
 import { createCswapClient } from "@/cswap/client";
-import { SUPPORTED_SCHEMA_VERSION } from "@/cswap/types";
 import { createDashboard } from "@/dashboard/panel";
 import { output } from "@/output";
-import type { PollerState } from "@/status/poller";
 import { createPoller } from "@/status/poller";
 import { createStatusBar } from "@/status/statusBar";
 import { applyClaudeUsage, readClaudeUsageCache } from "@/usage/claudeCache";
-import { summarizeCosts } from "@/usage/costs";
-import { createUsageScanner, resolveClaudeDirectory } from "@/usage/scanner";
+import { createCostTracker } from "@/usage/costTracker";
+import { createUsageScanner } from "@/usage/scanner";
 
 /** Called by VS Code when the extension activates. */
 export function activate(context: vscode.ExtensionContext): void {
@@ -32,35 +23,33 @@ export function activate(context: vscode.ExtensionContext): void {
     log: output.info,
   });
   const statusBar = createStatusBar();
+  // Only the latest state is drawn when its costs come in
+  const drawn = createLatest();
+  let hasCosts = false;
 
-  let warnedAboutSchema = false;
   const poller = createPoller({
     fetchList: async () => {
       const list = await client.list();
       // Claude Code's own reading is often newer than cswap's
-      const cache = await readClaudeUsageCache(
-        resolveClaudeDirectory(config.claudeDirectory()),
-      );
+      const cache = await readClaudeUsageCache(config.claudeDirectory());
       return applyClaudeUsage(list, cache, Date.now());
     },
     getIntervalMs: config.pollIntervalMs,
     log: output.info,
     onChange: (state) => {
-      statusBar.update(state);
       dashboard.update();
-      void refreshCosts(state);
       installCswap.offerWhenMissing(state);
-      const version = state.list?.schemaVersion;
-      if (
-        !warnedAboutSchema &&
-        version !== undefined &&
-        version !== SUPPORTED_SCHEMA_VERSION
-      ) {
-        warnedAboutSchema = true;
-        output.info(
-          `cswap uses schema version ${version}, expected ${SUPPORTED_SCHEMA_VERSION}. Trying anyway.`,
-        );
-      }
+      const isLatest = drawn.start();
+      // The first reading of the logs can take a while: the usage does not
+      // wait for it
+      if (state.refreshing || !hasCosts) statusBar.update(state);
+      if (state.refreshing) return;
+      // When a call has ended, the new state is drawn together with its
+      // costs, so an open tooltip changes once instead of twice
+      void costs.compute(state.list).then((summary) => {
+        if (summary) hasCosts = true;
+        if (isLatest()) statusBar.update(state, summary);
+      });
     },
   });
 
@@ -78,31 +67,15 @@ export function activate(context: vscode.ExtensionContext): void {
   });
 
   const scanner = createUsageScanner({
-    getDirectory: () => resolveClaudeDirectory(config.claudeDirectory()),
+    getDirectory: config.claudeDirectory,
     log: output.info,
   });
 
-  // The tooltip shows estimated costs from the logs. Only changed logs are read.
-  const refreshCosts = async (state: PollerState): Promise<void> => {
-    try {
-      const { records, owners } = await scanner.scan();
-      statusBar.setCosts(
-        summarizeCosts(
-          records,
-          owners,
-          (state.list?.accounts ?? []).map((account) => ({
-            number: account.number,
-            organizationUuid: account.organizationUuid ?? undefined,
-          })),
-          Date.now(),
-        ),
-      );
-    } catch (error) {
-      output.info(
-        `Could not read the usage logs: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-  };
+  // The tooltip shows estimated costs from the logs
+  const costs = createCostTracker({
+    scanner,
+    log: output.info,
+  });
 
   const dashboard = createDashboard({
     context,
@@ -114,31 +87,21 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     output.channel,
     dashboard,
-    addAccount,
-    installCswap,
     statusBar,
     { dispose: poller.stop },
-    vscode.commands.registerCommand(COMMAND_OPEN_DASHBOARD, dashboard.open),
-    vscode.commands.registerCommand(
-      COMMAND_REFRESH,
-      createRefreshCommand(poller),
-    ),
-    vscode.commands.registerCommand(
-      COMMAND_SWITCH_ACCOUNT,
-      createSwitchAccountCommand({
-        client,
-        poller,
-        log: output.info,
-        addAccount: addAccount.run,
-        installCswap: installCswap.run,
-      }),
-    ),
-    vscode.commands.registerCommand(COMMAND_ADD_ACCOUNT, () => {
-      addAccount.run();
+    // Each command module registers its own commands
+    addAccount,
+    installCswap,
+    createRefreshCommand(poller),
+    createSwitchAccountCommand({
+      client,
+      poller,
+      log: output.info,
+      addAccount: () => addAccount.run(),
+      installCswap: installCswap.run,
     }),
-    vscode.commands.registerCommand(COMMAND_SIGN_IN_AGAIN, addAccount.run),
+    vscode.commands.registerCommand(COMMAND_OPEN_DASHBOARD, dashboard.open),
     vscode.commands.registerCommand(COMMAND_SHOW_OUTPUT, output.show),
-    vscode.commands.registerCommand(COMMAND_INSTALL_CSWAP, installCswap.run),
     vscode.window.onDidChangeWindowState((state) => {
       poller.setFocused(state.focused);
     }),
@@ -147,8 +110,8 @@ export function activate(context: vscode.ExtensionContext): void {
       statusBar.redraw();
       // A different executable or interval applies right away
       if (
-        event.affectsConfiguration(`${CONFIG_SECTION}.executablePath`) ||
-        event.affectsConfiguration(`${CONFIG_SECTION}.pollIntervalSeconds`)
+        event.affectsConfiguration(SETTING_IDS.executablePath) ||
+        event.affectsConfiguration(SETTING_IDS.pollIntervalSeconds)
       ) {
         void poller.refresh();
       }

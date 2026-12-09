@@ -1,11 +1,14 @@
+import { CostCell } from "@webview/components/CostCell";
+import { ShareBar } from "@webview/components/ShareBar";
 import { DataTable } from "@webview/components/table/DataTable";
+import { seriesColor } from "@webview/lib/colors";
 import type { DataTableColumnDef } from "@webview/lib/dataTable";
 import { createDataTableColumnHelper } from "@webview/lib/dataTable";
 import {
   formatCompact,
-  formatCost,
   formatDateTime,
   formatInteger,
+  share,
 } from "@webview/lib/format";
 import { useI18n } from "@webview/lib/I18n";
 import { useMemo } from "react";
@@ -24,15 +27,6 @@ export type RankRow = {
 };
 
 const columnHelper = createDataTableColumnHelper<RankRow>();
-
-/** The cost of a row, or a dash when none of it has a known price. */
-const CostCell = ({ totals }: { totals: UsageTotals }) => {
-  const { t, locale } = useI18n();
-  if (totals.costUsd === 0 && totals.unpricedRequests > 0) {
-    return <span title={t("noPrice")}>—</span>;
-  }
-  return <>{formatCost(totals.costUsd, locale)}</>;
-};
 
 /**
  * A `DataTable` of groups, with their requests, tokens, and cost. The cost has
@@ -117,14 +111,11 @@ export const RankTable = ({
         cell: ({ row }) => (
           <div className="ml-auto w-28">
             <CostCell totals={row.original.totals} />
-            <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-chart-1"
-                style={{
-                  width: `${highest > 0 ? (row.original.totals.costUsd / highest) * 100 : 0}%`,
-                }}
-              />
-            </div>
+            <ShareBar
+              className="mt-1 h-1"
+              percent={share(row.original.totals.costUsd, highest)}
+              color={seriesColor(0)}
+            />
           </div>
         ),
       }),

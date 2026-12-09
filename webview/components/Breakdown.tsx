@@ -1,20 +1,14 @@
+import { CostCell } from "@webview/components/CostCell";
 import { RankTable } from "@webview/components/RankTable";
+import { ShareBar } from "@webview/components/ShareBar";
+import { Swatch } from "@webview/components/Swatch";
 import { seriesColor } from "@webview/lib/colors";
-import { formatCompact, formatCost, formatInteger } from "@webview/lib/format";
+import { formatCompact, formatInteger, share } from "@webview/lib/format";
 import { useI18n } from "@webview/lib/I18n";
 
 import { totalTokens } from "@/usage/aggregate";
 import { formatModelName } from "@/usage/pricing";
 import type { UsageSummary, UsageTotals } from "@/usage/types";
-
-/** The cost of a group, or a dash when none of it has a known price. */
-const CostCell = ({ totals }: { totals: UsageTotals }) => {
-  const { t, locale } = useI18n();
-  if (totals.costUsd === 0 && totals.unpricedRequests > 0) {
-    return <span title={t("noPrice")}>—</span>;
-  }
-  return <>{formatCost(totals.costUsd, locale)}</>;
-};
 
 /** Horizontal bars: the share of each model in the cost. */
 export const ModelShare = ({ summary }: { summary: UsageSummary }) => {
@@ -26,26 +20,17 @@ export const ModelShare = ({ summary }: { summary: UsageSummary }) => {
         <li key={model.model} className="space-y-1">
           <div className="flex items-baseline justify-between gap-2 text-xs">
             <span className="flex items-center gap-1.5 font-medium">
-              <span
-                aria-hidden={true}
-                className="size-2 rounded-sm"
-                style={{ background: seriesColor(index) }}
-              />
+              <Swatch index={index} />
               {formatModelName(model.model)}
             </span>
             <span className="text-muted-foreground tabular-nums">
               <CostCell totals={model} />
             </span>
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full"
-              style={{
-                width: `${total > 0 ? (model.costUsd / total) * 100 : 0}%`,
-                background: seriesColor(index),
-              }}
-            />
-          </div>
+          <ShareBar
+            percent={share(model.costUsd, total)}
+            color={seriesColor(index)}
+          />
           <p className="text-[11px] text-muted-foreground tabular-nums">
             {formatInteger(model.requests, locale)} ·{" "}
             {formatCompact(totalTokens(model), locale)}
@@ -77,7 +62,7 @@ export const TokenBreakdown = ({ totals }: { totals: UsageTotals }) => {
           <div
             key={part.label}
             style={{
-              width: `${all > 0 ? (part.pick(totals) / all) * 100 : 0}%`,
+              width: `${share(part.pick(totals), all)}%`,
               background: seriesColor(index),
             }}
           />
@@ -86,15 +71,11 @@ export const TokenBreakdown = ({ totals }: { totals: UsageTotals }) => {
       <ul className="space-y-1.5 text-xs">
         {TOKEN_PARTS.map((part, index) => (
           <li key={part.label} className="flex items-center gap-1.5">
-            <span
-              aria-hidden={true}
-              className="size-2 rounded-sm"
-              style={{ background: seriesColor(index) }}
-            />
+            <Swatch index={index} />
             {t(part.label)}
             <span className="ml-auto text-muted-foreground tabular-nums">
               {formatCompact(part.pick(totals), locale)}
-              {all > 0 && ` · ${Math.round((part.pick(totals) / all) * 100)}%`}
+              {all > 0 && ` · ${Math.round(share(part.pick(totals), all))}%`}
             </span>
           </li>
         ))}

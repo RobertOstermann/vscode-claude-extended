@@ -1,4 +1,4 @@
-import { parseTime } from "@/status/format";
+import { MINUTE_MS, parseTime } from "@/common/time";
 
 /**
  * When to ask cswap again. Pure. cswap does its own backing off per account
@@ -6,12 +6,12 @@ import { parseTime } from "@/status/format";
  */
 
 const FAILURE_BASE_MS = 30_000;
-const FAILURE_MAX_MS = 10 * 60_000;
+const FAILURE_MAX_MS = 10 * MINUTE_MS;
 const JITTER = 0.2;
 /** Wait a little past `usageRetryAt`, so cswap is ready for us. */
 const RETRY_MARGIN_MS = 5_000;
 /** Never wait longer than this because of `usageRetryAt`, in case it is stale. */
-const RETRY_CEILING_MS = 15 * 60_000;
+const RETRY_CEILING_MS = 15 * MINUTE_MS;
 
 /**
  * The wait after cswap itself failed: 30 seconds, doubling up to 10 minutes,

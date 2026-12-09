@@ -1,7 +1,19 @@
 import * as vscode from "vscode";
 
+import { COMMAND_OPEN_SETTINGS } from "@/commands/ids";
+import { DEFAULT_EXECUTABLE } from "@/cswap/paths";
+import type { ReadContext } from "@/status/reading";
+import type { UsageThresholds } from "@/status/thresholds";
+import { resolveClaudeDirectory } from "@/usage/scanner";
+
 /** The prefix of every setting of this extension. */
 export const CONFIG_SECTION = "claude-extended";
+
+/** The full ids of the settings that other code refers to. */
+export const SETTING_IDS = {
+  executablePath: `${CONFIG_SECTION}.executablePath`,
+  pollIntervalSeconds: `${CONFIG_SECTION}.pollIntervalSeconds`,
+} as const;
 
 const read = <T>(key: string, fallback: T): T =>
   vscode.workspace.getConfiguration(CONFIG_SECTION).get<T>(key, fallback);
@@ -12,15 +24,16 @@ const clamp = (value: number, min: number, max: number): number =>
 /** Typed access to the settings. Reads on every call, so changes apply live. */
 export const config = {
   /** Path to the cswap executable, if it is not on the `PATH`. */
-  executablePath: (): string => read("executablePath", "cswap"),
+  executablePath: (): string => read("executablePath", DEFAULT_EXECUTABLE),
   /** How often to ask cswap for usage, in milliseconds (at least a minute). */
   pollIntervalMs: (): number =>
     clamp(read("pollIntervalSeconds", 120), 60, 3600) * 1000,
   /**
-   * The folder with the Claude Code logs, for the dashboard. Empty means
-   * `CLAUDE_CONFIG_DIR` or `~/.claude`.
+   * The Claude Code folder, with the logs and the usage cache: the setting, or
+   * else `CLAUDE_CONFIG_DIR` or `~/.claude`.
    */
-  claudeDirectory: (): string => read("claudeDirectory", ""),
+  claudeDirectory: (): string =>
+    resolveClaudeDirectory(read("claudeDirectory", "")),
   /** Numbers older than this are shown as unknown, in milliseconds. */
   staleAfterMs: (): number =>
     clamp(read("staleAfterMinutes", 30), 1, 1440) * 60_000,
@@ -43,6 +56,22 @@ export const config = {
   warningThreshold: (): number => clamp(read("warningThreshold", 70), 1, 100),
   /** The usage (percent) from which the status bar is highlighted as critical. */
   criticalThreshold: (): number => clamp(read("criticalThreshold", 85), 1, 100),
+  /** Both thresholds, as the status bar, tooltip, and dashboard take them. */
+  thresholds: (): UsageThresholds => ({
+    warning: config.warningThreshold(),
+    critical: config.criticalThreshold(),
+  }),
+  /** What reading an account needs: the time now, and the stale setting. */
+  readContext: (polledAtMs: number | undefined): ReadContext => ({
+    nowMs: Date.now(),
+    polledAtMs,
+    staleAfterMs: config.staleAfterMs(),
+  }),
+};
+
+/** Opens the settings at one setting. */
+export const openSetting = async (id: string): Promise<void> => {
+  await vscode.commands.executeCommand(COMMAND_OPEN_SETTINGS, id);
 };
 
 /** Whether a configuration change affects this extension. */

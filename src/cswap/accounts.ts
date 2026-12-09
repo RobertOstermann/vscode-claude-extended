@@ -1,3 +1,4 @@
+import { parseTime, WEEK_MS } from "@/common/time";
 import type { CswapAccount, CswapList } from "@/cswap/types";
 
 /** The active account, if cswap reports one. */
@@ -17,3 +18,36 @@ export const getOrganizationName = (
   account.organizationName && account.organizationName !== account.email
     ? account.organizationName
     : undefined;
+
+/** The accounts of a list, the active one first, then by number. */
+export const sortActiveFirst = (list: CswapList): CswapAccount[] => {
+  const active = getActiveAccount(list);
+  return [...list.accounts].sort(
+    (a, b) =>
+      Number(b === active) - Number(a === active) || a.number - b.number,
+  );
+};
+
+/** What to show under an account's name: its organization and plan. */
+export const getAccountDetails = (account: CswapAccount): string[] =>
+  [getOrganizationName(account), account.plan?.label].filter(
+    (text): text is string => Boolean(text),
+  );
+
+/** A filled circle for the active account, an empty one for the others. */
+export const getAccountIcon = (account: CswapAccount): string =>
+  account.active ? "$(circle-filled)" : "$(circle-outline)";
+
+/** A login is mentioned when it expires within this time. */
+export const LOGIN_WARNING_MS = WEEK_MS;
+
+/** When the login of an account expires, if that is soon enough to mention. */
+export const getExpiringLoginMs = (
+  account: CswapAccount,
+  nowMs: number,
+): number | undefined => {
+  const expiresAtMs = parseTime(account.loginExpiresAt);
+  return expiresAtMs !== undefined && expiresAtMs - nowMs < LOGIN_WARNING_MS
+    ? expiresAtMs
+    : undefined;
+};

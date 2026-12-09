@@ -3,7 +3,7 @@ import { Chart } from "@tanstack/charts/react";
 import { scaleBand } from "@tanstack/charts/scales/band";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { tooltip } from "@tanstack/charts/tooltip";
-import { seriesColor } from "@webview/lib/colors";
+import { Swatch } from "@webview/components/Swatch";
 import { formatCost, formatDay } from "@webview/lib/format";
 import { useI18n } from "@webview/lib/I18n";
 import { useMemo } from "react";
@@ -102,11 +102,7 @@ export const DailyChart = ({
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
         {models.map((model, index) => (
           <li key={model} className="flex items-center gap-1.5">
-            <span
-              aria-hidden={true}
-              className="size-2 rounded-sm"
-              style={{ background: seriesColor(index) }}
-            />
+            <Swatch index={index} />
             {formatModelName(model)}
           </li>
         ))}

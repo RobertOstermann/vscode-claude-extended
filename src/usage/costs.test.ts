@@ -40,8 +40,8 @@ describe("summarizeCosts", () => {
     record("a", now - HOUR, "unknown-model"),
   ];
   const accounts = [
-    { number: 1, organizationUuid: "org-a" },
-    { number: 2, organizationUuid: "org-b" },
+    { number: 1, name: "account 1", organizationUuid: "org-a" },
+    { number: 2, name: "account 2", organizationUuid: "org-b" },
   ];
   const summary = summarizeCosts(records, owners, accounts, now);
 
@@ -66,9 +66,9 @@ describe("summarizeCosts", () => {
       records,
       owners,
       [
-        { number: 1, organizationUuid: "org-a" },
-        { number: 2, organizationUuid: "org-a" },
-        { number: 3, organizationUuid: undefined },
+        { number: 1, name: "account 1", organizationUuid: "org-a" },
+        { number: 2, name: "account 2", organizationUuid: "org-a" },
+        { number: 3, name: "account 3", organizationUuid: undefined },
       ],
       now,
     );

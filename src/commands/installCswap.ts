@@ -1,6 +1,8 @@
 import * as vscode from "vscode";
 
-import { COMMAND_ADD_ACCOUNT } from "@/commands/ids";
+import { COMMAND_ADD_ACCOUNT, COMMAND_INSTALL_CSWAP } from "@/commands/ids";
+import { createSingleTerminal } from "@/commands/singleTerminal";
+import { openSetting, SETTING_IDS } from "@/config";
 import type { CswapClient } from "@/cswap/client";
 import {
   CSWAP_HOME_URL,
@@ -33,13 +35,13 @@ export type InstallCswapCommand = {
 const DISMISSED_KEY = "claude-extended.installOfferDismissed";
 
 /**
- * Creates the command that installs cswap with `uv` (or `pipx`). It never
- * installs the installer itself: without either, it opens the instructions.
+ * Creates and registers the command that installs cswap with `uv` (or `pipx`).
+ * It never installs the installer itself: without either, it opens the
+ * instructions.
  */
 export const createInstallCswapCommand = (
   deps: Dependencies,
 ): InstallCswapCommand => {
-  let terminal: vscode.Terminal | undefined;
   let offeredThisSession = false;
 
   /** After the terminal closes: check that it worked, and say what is next. */
@@ -79,24 +81,16 @@ export const createInstallCswapCommand = (
       openSettings,
     );
     if (choice === openSettings) {
-      await vscode.commands.executeCommand(
-        "workbench.action.openSettings",
-        "claude-extended.executablePath",
-      );
+      await openSetting(SETTING_IDS.executablePath);
     }
   };
 
-  const closeListener = vscode.window.onDidCloseTerminal((closed) => {
-    if (closed !== terminal) return;
-    terminal = undefined;
-    void afterInstall(closed.exitStatus?.code);
+  const terminal = createSingleTerminal((exitCode) => {
+    void afterInstall(exitCode);
   });
 
   const run = async (): Promise<void> => {
-    if (terminal) {
-      terminal.show();
-      return;
-    }
+    if (terminal.showIfOpen()) return;
 
     const installer = await findInstaller();
     if (!installer) {
@@ -134,12 +128,11 @@ export const createInstallCswapCommand = (
     if (choice !== install) return;
 
     deps.log(`Running: ${command}`);
-    terminal = vscode.window.createTerminal({
+    terminal.open({
       name: vscode.l10n.t("Claude Code Extended: Install cswap"),
       shellPath: installer.executable,
       shellArgs: installer.args,
     });
-    terminal.show();
   };
 
   const offerWhenMissing = (state: PollerState): void => {
@@ -170,5 +163,17 @@ export const createInstallCswapCommand = (
       });
   };
 
-  return { run, offerWhenMissing, dispose: () => closeListener.dispose() };
+  const registration = vscode.commands.registerCommand(
+    COMMAND_INSTALL_CSWAP,
+    run,
+  );
+
+  return {
+    run,
+    offerWhenMissing,
+    dispose: () => {
+      terminal.dispose();
+      registration.dispose();
+    },
+  };
 };

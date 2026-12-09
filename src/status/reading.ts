@@ -1,3 +1,5 @@
+import { formatPercent } from "@/common/format";
+import { MINUTE_MS, parseTime } from "@/common/time";
 import { getActiveAccount } from "@/cswap/accounts";
 import type {
   CswapAccount,
@@ -5,7 +7,8 @@ import type {
   CswapUsage,
   CswapWindow,
 } from "@/cswap/types";
-import { formatPercent, parseTime } from "@/status/format";
+import type { UsageLevel, UsageThresholds } from "@/status/thresholds";
+import { getLevel } from "@/status/thresholds";
 
 /**
  * Turns an account from cswap into what can be shown. Pure, so the rules for
@@ -21,7 +24,7 @@ import { formatPercent, parseTime } from "@/status/format";
  * Data older than this gets a stale marker (cswap refreshes about every 5
  * minutes).
  */
-export const STALE_MARKER_MS = 10 * 60_000;
+export const STALE_MARKER_MS = 10 * MINUTE_MS;
 
 /** Why a number is not shown. */
 export type UnknownReason = "missing" | "reset" | "too-old";
@@ -64,7 +67,11 @@ export type ReadContext = {
   staleAfterMs: number;
 };
 
-const readFetchedAt = (
+/**
+ * When cswap read the live or the last good usage of an account: its time, or
+ * else its age at `polledAtMs`. Undefined when cswap says neither.
+ */
+export const readFetchedAt = (
   account: CswapAccount,
   source: "live" | "last-good",
   polledAtMs: number | undefined,
@@ -82,7 +89,7 @@ const readFetchedAt = (
   ) {
     return polledAtMs - ageSeconds * 1000;
   }
-  return source === "live" ? polledAtMs : undefined;
+  return undefined;
 };
 
 const readWindow = (
@@ -128,10 +135,12 @@ export const readAccount = (
         ? account.lastGoodUsage
         : undefined;
 
+  // Live usage without a time is taken to be as new as the list
   const fetchedAtMs =
     source === "none"
       ? undefined
-      : readFetchedAt(account, source, context.polledAtMs);
+      : (readFetchedAt(account, source, context.polledAtMs) ??
+        (source === "live" ? context.polledAtMs : undefined));
   const ageMs =
     fetchedAtMs === undefined ? undefined : context.nowMs - fetchedAtMs;
   const tooOld = ageMs !== undefined && ageMs > context.staleAfterMs;
@@ -174,21 +183,15 @@ export const formatWindows = (
   return parts.join(" · ");
 };
 
-/** How high the usage is, for coloring. */
-export type UsageLevel = "normal" | "warning" | "critical";
-
 /** The level of the highest number we know. Unknown numbers do not count. */
 export const getUsageLevel = (
   reading: UsageReading,
   showWeekly: boolean,
-  thresholds: { warning: number; critical: number },
+  thresholds: UsageThresholds,
 ): UsageLevel => {
   const values = [
     reading.fiveHour.pct,
     showWeekly ? reading.sevenDay.pct : undefined,
   ].filter((pct): pct is number => pct !== undefined);
-  const highest = Math.max(0, ...values);
-  if (highest >= thresholds.critical) return "critical";
-  if (highest >= thresholds.warning) return "warning";
-  return "normal";
+  return getLevel(Math.max(0, ...values), thresholds);
 };

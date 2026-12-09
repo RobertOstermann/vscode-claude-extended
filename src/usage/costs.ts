@@ -1,13 +1,11 @@
+import { DAY_MS, startOfDay } from "@/common/time";
+import type { AttributionAccount } from "@/usage/attribution";
+import { groupByOrganization } from "@/usage/attribution";
 import { estimateCost } from "@/usage/pricing";
 import type { SessionOwner, UsageRecord } from "@/usage/types";
 
 /** Estimated cost in US dollars for the periods the tooltip shows. */
 export type CostPeriods = { today: number; week: number; month: number };
-
-export type CostAccount = {
-  number: number;
-  organizationUuid: string | undefined;
-};
 
 /** The costs of the tooltip. */
 export type CostSummary = {
@@ -19,8 +17,6 @@ export type CostSummary = {
    */
   byAccount: Map<number, CostPeriods>;
 };
-
-const DAY_MS = 24 * 60 * 60_000;
 
 const emptyPeriods = (): CostPeriods => ({ today: 0, week: 0, month: 0 });
 
@@ -43,23 +39,11 @@ const addTo = (
 export const summarizeCosts = (
   records: readonly UsageRecord[],
   owners: ReadonlyMap<string, SessionOwner>,
-  accounts: readonly CostAccount[],
+  accounts: readonly AttributionAccount[],
   nowMs: number,
 ): CostSummary => {
-  const now = new Date(nowMs);
-  const startOfTodayMs = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-  ).getTime();
-
-  const accountsByOrganization = new Map<string, number[]>();
-  for (const account of accounts) {
-    if (!account.organizationUuid) continue;
-    const numbers = accountsByOrganization.get(account.organizationUuid) ?? [];
-    numbers.push(account.number);
-    accountsByOrganization.set(account.organizationUuid, numbers);
-  }
+  const startOfTodayMs = startOfDay(nowMs).getTime();
+  const accountsByOrganization = groupByOrganization(accounts);
   const byOrganization = new Map<string, CostPeriods>();
   const total = emptyPeriods();
 
@@ -78,10 +62,11 @@ export const summarizeCosts = (
   }
 
   const byAccount = new Map<number, CostPeriods>();
-  for (const [organization, numbers] of accountsByOrganization) {
-    if (numbers.length !== 1) continue;
+  for (const [organization, [account, ...others]] of accountsByOrganization) {
+    // Two accounts in one organization cannot be told apart
+    if (!account || others.length > 0) continue;
     byAccount.set(
-      numbers[0]!,
+      account.number,
       byOrganization.get(organization) ?? emptyPeriods(),
     );
   }

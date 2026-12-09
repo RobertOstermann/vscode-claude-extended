@@ -4,6 +4,7 @@ import { homedir } from "os";
 import { join } from "path";
 import { createInterface } from "readline";
 
+import { toErrorMessage } from "@/common/errors";
 import { dedupeRecords, parseLogLine, parseSessionOwner } from "@/usage/parse";
 import type { SessionOwner, UsageRecord } from "@/usage/types";
 
@@ -109,8 +110,6 @@ const readFile = async (
 /** Reads the logs, and only reads again the files that changed. */
 export type UsageScanner = {
   scan: () => Promise<ScanResult>;
-  /** Forgets what was read, so the next scan reads everything again. */
-  reset: () => void;
 };
 
 export const createUsageScanner = (options: {
@@ -148,7 +147,7 @@ export const createUsageScanner = (options: {
           readCount += 1;
         } catch (error) {
           options.log?.(
-            `Could not read ${file.path}: ${error instanceof Error ? error.message : String(error)}`,
+            `Could not read ${file.path}: ${toErrorMessage(error)}`,
           );
         }
       }
@@ -180,6 +179,5 @@ export const createUsageScanner = (options: {
       });
       return running;
     },
-    reset: () => cache.clear(),
   };
 };

@@ -1,28 +1,22 @@
 import type { ExecFileException } from "child_process";
 import { execFile } from "child_process";
-import { homedir } from "os";
 import { join } from "path";
 
+import { tryParseJson } from "@/common/json";
 import { CswapError } from "@/cswap/errors";
+import { commonBinDirectories, DEFAULT_EXECUTABLE } from "@/cswap/paths";
 import { errorEnvelopeSchema, listSchema } from "@/cswap/schema";
 import type { CswapList } from "@/cswap/types";
-
-/** The command name used when the setting is left at its default. */
-export const DEFAULT_EXECUTABLE = "cswap";
+import { SUPPORTED_SCHEMA_VERSION } from "@/cswap/types";
 
 const DEFAULT_TIMEOUT_MS = 20_000;
 const MAX_BUFFER_BYTES = 10 * 1024 * 1024;
 
-/**
- * Places `cswap` is commonly installed (`uv tool` and `pipx` use
- * `~/.local/bin`). Only tried when the default name is not on the `PATH`, as an
- * editor started from a launcher may not have the shell's `PATH`.
- */
-const fallbackExecutables = (): string[] => [
-  join(homedir(), ".local", "bin", DEFAULT_EXECUTABLE),
-  join("/opt/homebrew/bin", DEFAULT_EXECUTABLE),
-  join("/usr/local/bin", DEFAULT_EXECUTABLE),
-];
+/** Where else to look when the default name is not on the `PATH`. */
+const fallbackExecutables = (): string[] =>
+  commonBinDirectories().map((directory) =>
+    join(directory, DEFAULT_EXECUTABLE),
+  );
 
 type RunResult = { stdout: string; stderr: string };
 
@@ -100,11 +94,7 @@ const extractJson = (output: string): unknown => {
   const start = output.indexOf("{");
   const end = output.lastIndexOf("}");
   if (start === -1 || end < start) return undefined;
-  try {
-    return JSON.parse(output.slice(start, end + 1));
-  } catch {
-    return undefined;
-  }
+  return tryParseJson(output.slice(start, end + 1));
 };
 
 /** Parses the output of `cswap list --json`. */
@@ -162,9 +152,24 @@ export type CswapClient = {
 export const createCswapClient = (options: CswapClientOptions): CswapClient => {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   let working: string | undefined;
+  let warnedAboutSchema = false;
 
-  const resolveExecutable = (): string =>
-    working ?? (options.getExecutable().trim() || DEFAULT_EXECUTABLE);
+  /** Logs once when cswap speaks another version than we know. */
+  const checkSchema = (list: CswapList): CswapList => {
+    if (!warnedAboutSchema && list.schemaVersion !== SUPPORTED_SCHEMA_VERSION) {
+      warnedAboutSchema = true;
+      options.log?.(
+        `cswap uses schema version ${list.schemaVersion}, expected ${SUPPORTED_SCHEMA_VERSION}. Trying anyway.`,
+      );
+    }
+    return list;
+  };
+
+  /** The executable setting, or the default name when it is empty. */
+  const configuredExecutable = (): string =>
+    options.getExecutable().trim() || DEFAULT_EXECUTABLE;
+
+  const resolveExecutable = (): string => working ?? configuredExecutable();
 
   /** Runs cswap, trying the usual install locations if the name is not found. */
   const runCswap = async (args: string[]): Promise<RunResult> => {
@@ -185,7 +190,7 @@ export const createCswapClient = (options: CswapClientOptions): CswapClient => {
   };
 
   const runWithFallbacks = async (args: string[]): Promise<RunResult> => {
-    const configured = options.getExecutable().trim() || DEFAULT_EXECUTABLE;
+    const configured = configuredExecutable();
     const first = working ?? configured;
     try {
       const result = await run(first, args, timeoutMs);
@@ -216,7 +221,8 @@ export const createCswapClient = (options: CswapClientOptions): CswapClient => {
   };
 
   return {
-    list: async () => parseList((await runCswap(["list", "--json"])).stdout),
+    list: async () =>
+      checkSchema(parseList((await runCswap(["list", "--json"])).stdout)),
     switchTo: async (account) => {
       await runCswap(["switch", String(account)]);
     },

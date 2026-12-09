@@ -2,9 +2,12 @@ import { readFile } from "fs/promises";
 import { join } from "path";
 import { z } from "zod";
 
+import { tryParseJson } from "@/common/json";
+import { MINUTE_MS, parseTime, WEEK_MS } from "@/common/time";
+import { lenient } from "@/common/zod";
 import { getActiveAccount } from "@/cswap/accounts";
 import type { CswapList, CswapUsage, CswapWindow } from "@/cswap/types";
-import { parseTime } from "@/status/format";
+import { readFetchedAt } from "@/status/reading";
 
 /**
  * Claude Code keeps its latest usage reading in `~/.claude/usage-cache.json`.
@@ -16,13 +19,9 @@ import { parseTime } from "@/status/format";
  */
 
 const FILE_NAME = "usage-cache.json";
-const WEEK_MS = 7 * 24 * 60 * 60_000;
 
 /** The reset times of the same window may differ by this much. */
-const RESET_TOLERANCE_MS = 5 * 60_000;
-
-const lenient = <T extends z.ZodType>(schema: T) =>
-  schema.nullish().catch(undefined);
+const RESET_TOLERANCE_MS = 5 * MINUTE_MS;
 
 const windowSchema = z.object({
   utilization: z.number(),
@@ -48,12 +47,8 @@ export type ClaudeUsageCache = z.infer<typeof cacheSchema>;
 export const parseClaudeUsageCache = (
   text: string,
 ): ClaudeUsageCache | undefined => {
-  try {
-    const parsed = cacheSchema.safeParse(JSON.parse(text));
-    return parsed.success ? parsed.data : undefined;
-  } catch {
-    return undefined;
-  }
+  const parsed = cacheSchema.safeParse(tryParseJson(text));
+  return parsed.success ? parsed.data : undefined;
 };
 
 /** Reads the cache file of a Claude folder, or undefined when there is none. */
@@ -150,16 +145,14 @@ export const applyClaudeUsage = (
   if (!active || !cache) return list;
   if (!cache.data.five_hour && !cache.data.seven_day) return list;
   // A reading from the future means a wrong clock; do not trust it.
-  if (cache.fetchedAt > nowMs + 60_000) return list;
+  if (cache.fetchedAt > nowMs + MINUTE_MS) return list;
 
   const cswapUsage = active.usage ?? active.lastGoodUsage;
-  const cswapFetchedAt =
-    parseTime(active.usageFetchedAt) ??
-    (active.usageAgeSeconds === null || active.usageAgeSeconds === undefined
-      ? undefined
-      : nowMs - active.usageAgeSeconds * 1000);
-  if (cswapUsage && cswapFetchedAt !== undefined) {
-    if (cache.fetchedAt <= cswapFetchedAt) return list;
+  const cswapFetchedAt = cswapUsage
+    ? readFetchedAt(active, active.usage ? "live" : "last-good", nowMs)
+    : undefined;
+  if (cswapFetchedAt !== undefined && cache.fetchedAt <= cswapFetchedAt) {
+    return list;
   }
   if (
     !matchesAccount(cswapUsage?.fiveHour, cache.data.five_hour, nowMs) ||

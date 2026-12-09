@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CswapError } from "@/cswap/errors";
 import type { CswapList } from "@/cswap/types";
 import type { Poller, PollerState } from "@/status/poller";
-import { createPoller } from "@/status/poller";
+import { createPoller, INITIAL_POLLER_STATE } from "@/status/poller";
 import { loadList } from "~/helpers";
 
 const SECOND = 1000;
@@ -46,7 +46,7 @@ afterEach(() => {
 describe("polling", () => {
   it("starts in loading, then has the list", async () => {
     fetchList.mockResolvedValue(loadList("list-ok.json"));
-    expect(poller.getState().phase).toBe("loading");
+    expect(poller.getState()).toEqual(INITIAL_POLLER_STATE);
 
     await start();
 
@@ -56,6 +56,16 @@ describe("polling", () => {
     expect(state.error).toBeUndefined();
     expect(state.polledAtMs).toBe(Date.now());
     expect(onChange).toHaveBeenCalled();
+  });
+
+  it("calls onChange when a call starts and ends, not when it plans the next", async () => {
+    fetchList.mockResolvedValue(loadList("list-ok.json"));
+    await start();
+    expect(onChange.mock.calls.map(([state]) => state.refreshing)).toEqual([
+      true,
+      false,
+    ]);
+    expect(poller.getState().nextRunAtMs).toBe(Date.now() + INTERVAL);
   });
 
   it("asks again after the interval, and not before", async () => {

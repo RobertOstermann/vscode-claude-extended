@@ -2,6 +2,7 @@ import {
   formatCompact,
   formatCost,
   formatDay,
+  share,
   usageTone,
 } from "@webview/lib/format";
 import { describe, expect, it } from "vitest";
@@ -42,5 +43,17 @@ describe("usageTone", () => {
     expect(usageTone(69, thresholds)).toBe("success");
     expect(usageTone(70, thresholds)).toBe("warning");
     expect(usageTone(85, thresholds)).toBe("destructive");
+  });
+});
+
+describe("share", () => {
+  it("gives the percent of a part in a whole", () => {
+    expect(share(1, 4)).toBe(25);
+    expect(share(4, 4)).toBe(100);
+  });
+
+  it("is 0 when the whole is 0", () => {
+    expect(share(0, 0)).toBe(0);
+    expect(share(3, 0)).toBe(0);
   });
 });

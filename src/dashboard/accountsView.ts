@@ -2,8 +2,9 @@ import * as vscode from "vscode";
 
 import {
   getAccountName,
-  getActiveAccount,
+  getExpiringLoginMs,
   getOrganizationName,
+  sortActiveFirst,
 } from "@/cswap/accounts";
 import type { CswapAccount } from "@/cswap/types";
 import type {
@@ -13,11 +14,15 @@ import type {
   DashboardProblem,
   DashboardWindow,
 } from "@/dashboard/protocol";
-import { describeCswapFailure } from "@/status/describeError";
-import { formatClock, parseTime } from "@/status/format";
+import {
+  describeAccountStatus,
+  describeProblem,
+  describeUnknownReason,
+} from "@/messages/describeError";
 import type { PollerState } from "@/status/poller";
 import type { ReadContext, WindowReading } from "@/status/reading";
 import { readAccount } from "@/status/reading";
+import type { UsageThresholds } from "@/status/thresholds";
 
 /** Turns what cswap reported into plain data for the dashboard. */
 
@@ -31,13 +36,9 @@ const toWindow = (
   pct: window.pct === undefined ? undefined : Math.round(window.pct),
   resetsAtMs: window.resetsAtMs,
   unknownText:
-    window.pct !== undefined
-      ? undefined
-      : window.unknownReason === "reset"
-        ? vscode.l10n.t("reset, waiting for a new reading")
-        : window.unknownReason === "too-old"
-          ? vscode.l10n.t("reading too old")
-          : vscode.l10n.t("unknown"),
+    window.pct === undefined
+      ? describeUnknownReason(window.unknownReason)
+      : undefined,
   expectedPct:
     window.expectedPct === undefined
       ? undefined
@@ -47,75 +48,19 @@ const toWindow = (
   projectedExhaustionAtMs: window.projectedExhaustionAtMs,
 });
 
-/** Why an account has no usage, in plain words. */
-export const describeAccountStatus = (
+/** The note of an account. A hint shows like any other information. */
+const toNotice = (
   account: CswapAccount,
   nowMs: number,
   locale: string,
 ): DashboardNotice | undefined => {
-  switch (account.usageStatus) {
-    case "ok":
-      return undefined;
-    case "unavailable": {
-      if (account.usageError === "http-429") {
-        const retryAt = parseTime(account.usageRetryAt);
-        return {
-          tone: "warning",
-          text:
-            retryAt !== undefined && retryAt > nowMs
-              ? vscode.l10n.t(
-                  "Rate limited by Anthropic. Trying again around {0}.",
-                  formatClock(retryAt, nowMs, locale),
-                )
-              : vscode.l10n.t("Rate limited by Anthropic. Trying again soon."),
-        };
-      }
-      if (account.usageError) {
-        return {
-          tone: "warning",
-          text: vscode.l10n.t("Usage unavailable ({0}).", account.usageError),
-        };
-      }
-      return {
-        tone: "info",
-        text: account.active
-          ? vscode.l10n.t("Usage unavailable.")
-          : vscode.l10n.t("Usage shows while active."),
-      };
+  const notice = describeAccountStatus(account, nowMs, locale);
+  return (
+    notice && {
+      ...notice,
+      tone: notice.tone === "muted" ? "info" : notice.tone,
     }
-    case "token_expired":
-      return {
-        tone: "info",
-        text: vscode.l10n.t("The login token expired. cswap will renew it."),
-      };
-    case "relogin_required":
-      return {
-        tone: "error",
-        text: vscode.l10n.t("Login expired."),
-        action: "signIn",
-      };
-    case "keychain_unavailable":
-      return {
-        tone: "warning",
-        text: vscode.l10n.t("The keychain could not be read."),
-      };
-    case "foreign_credential":
-      return {
-        tone: "warning",
-        text: vscode.l10n.t("Claude Code is signed in as a different account."),
-      };
-    case "no_credentials":
-      return { tone: "warning", text: vscode.l10n.t("No saved login.") };
-    case "api_key":
-      return {
-        tone: "info",
-        text: vscode.l10n.t(
-          "API key account, there is no usage limit to show.",
-        ),
-      };
-    default:
-      return { tone: "info", text: vscode.l10n.t("Usage unavailable.") };
-  }
+  );
 };
 
 const toAccount = (
@@ -143,49 +88,26 @@ const toAccount = (
     active: account.active,
     disabled: account.disabled === true,
     windows,
+    updatedAtMs: hasReading ? reading.fetchedAtMs : undefined,
     staleSinceMs: hasReading && reading.stale ? reading.fetchedAtMs : undefined,
-    loginExpiresAtMs: parseTime(account.loginExpiresAt),
+    loginExpiresAtMs: getExpiringLoginMs(account, context.nowMs),
     planExpired: account.plan?.expired === true,
-    notice: describeAccountStatus(account, context.nowMs, locale),
+    notice: toNotice(account, context.nowMs, locale),
   };
 };
 
 /** A problem with cswap, such as it not being installed. */
-const toProblem = (state: PollerState): DashboardProblem | undefined => {
-  if (!state.error) return undefined;
-  return {
-    kind: state.error.kind,
-    text:
-      state.error.kind === "no-accounts"
-        ? vscode.l10n.t(
-            "cswap has no accounts yet. If Claude Code is already signed in, run `cswap add` in a terminal.",
-          )
-        : state.error.kind === "not-installed"
-          ? vscode.l10n.t(
-              "cswap was not found. It can be installed with `uv tool install claude-swap` (or `pipx install claude-swap`).",
-            )
-          : vscode.l10n.t(
-              "Could not reach cswap: {0}",
-              describeCswapFailure(state.error.kind, state.error.message),
-            ),
-  };
-};
+const toProblem = (state: PollerState): DashboardProblem | undefined =>
+  state.error && { kind: state.error.kind, text: describeProblem(state.error) };
 
 /** The accounts for the dashboard: the active one first. */
 export const buildAccounts = (
   state: PollerState,
   context: ReadContext,
-  thresholds: { warning: number; critical: number },
+  thresholds: UsageThresholds,
   locale: string = vscode.env.language,
 ): DashboardAccounts => {
-  const list = state.list;
-  const active = list && getActiveAccount(list);
-  const ordered = list
-    ? [...list.accounts].sort(
-        (a, b) =>
-          Number(b === active) - Number(a === active) || a.number - b.number,
-      )
-    : [];
+  const ordered = state.list ? sortActiveFirst(state.list) : [];
   return {
     loading: state.phase === "loading",
     refreshing: state.refreshing,

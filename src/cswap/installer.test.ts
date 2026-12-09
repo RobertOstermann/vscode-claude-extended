@@ -1,7 +1,11 @@
 import { execFile } from "child_process";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { describeInstallCommand, findInstaller } from "@/cswap/installer";
+import {
+  describeInstallCommand,
+  findInstaller,
+  getInstallCommandText,
+} from "@/cswap/installer";
 
 vi.mock("child_process", () => ({ execFile: vi.fn() }));
 
@@ -70,5 +74,12 @@ describe("describeInstallCommand", () => {
         args: ["tool", "install", "claude-swap"],
       }),
     ).toBe("uv tool install claude-swap");
+  });
+});
+
+describe("getInstallCommandText", () => {
+  it("gives the command of each tool", () => {
+    expect(getInstallCommandText("uv")).toBe("uv tool install claude-swap");
+    expect(getInstallCommandText("pipx")).toBe("pipx install claude-swap");
   });
 });

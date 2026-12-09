@@ -2,6 +2,8 @@ import { execFile } from "child_process";
 import { homedir } from "os";
 import { join } from "path";
 
+import { commonBinDirectories } from "@/cswap/paths";
+
 /**
  * Finds a tool that can install cswap. The package name and the arguments are
  * fixed here and never come from a setting, so the only thing that can run is
@@ -36,10 +38,11 @@ const INSTALLER_NAMES: Installer["name"][] = ["uv", "pipx"];
 /** Where the tools usually are, for when the `PATH` does not have them. */
 const candidates = (name: string): string[] => [
   name,
-  join(homedir(), ".local", "bin", name),
-  join(homedir(), ".cargo", "bin", name),
-  join("/opt/homebrew/bin", name),
-  join("/usr/local/bin", name),
+  ...[
+    ...commonBinDirectories(),
+    // The standalone uv installer used to put it here
+    join(homedir(), ".cargo", "bin"),
+  ].map((directory) => join(directory, name)),
 ];
 
 /** Whether running `<executable> --version` works. */
@@ -52,6 +55,13 @@ const works = (executable: string): Promise<boolean> =>
       (error) => resolve(!error),
     );
   });
+
+/**
+ * The command a tool installs cswap with, for example `pipx install
+ * claude-swap`.
+ */
+export const getInstallCommandText = (name: Installer["name"]): string =>
+  [name, ...INSTALL_ARGS[name]].join(" ");
 
 /** The text of the command, for showing it to the user before it runs. */
 export const describeInstallCommand = (installer: Installer): string =>

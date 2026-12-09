@@ -1,3 +1,4 @@
+import { tryParseJson } from "@/common/json";
 import type { SessionOwner, TokenCounts, UsageRecord } from "@/usage/types";
 
 /** Pure parsing of Claude Code log lines. This does not import `vscode`. */
@@ -41,12 +42,7 @@ export const parseLogLine = (
 ): UsageRecord | undefined => {
   // Most lines are not requests. Skip them before the (slow) JSON parse.
   if (!line.includes('"output_tokens"')) return undefined;
-  let entry: unknown;
-  try {
-    entry = JSON.parse(line);
-  } catch {
-    return undefined;
-  }
+  const entry = tryParseJson(line);
   if (!isObject(entry) || !isObject(entry.message)) return undefined;
   const { message } = entry;
   if (!isObject(message.usage)) return undefined;
@@ -87,12 +83,7 @@ export const parseLogLine = (
  */
 export const parseSessionOwner = (line: string): SessionOwner | undefined => {
   if (!line.includes('"session-owner"')) return undefined;
-  let entry: unknown;
-  try {
-    entry = JSON.parse(line);
-  } catch {
-    return undefined;
-  }
+  const entry = tryParseJson(line);
   if (!isObject(entry) || entry.type !== "session-owner") return undefined;
   const { sessionId, accountUuid, organizationUuid } = entry;
   if (

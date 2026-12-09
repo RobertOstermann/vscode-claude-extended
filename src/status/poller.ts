@@ -1,3 +1,4 @@
+import { toErrorMessage } from "@/common/errors";
 import { getActiveAccount } from "@/cswap/accounts";
 import { CswapError } from "@/cswap/errors";
 import type { CswapErrorKind, CswapList } from "@/cswap/types";
@@ -13,15 +14,32 @@ export type PollerState = {
   polledAtMs: number | undefined;
   /** The latest failure, until a call succeeds. */
   error: { kind: CswapErrorKind; message: string } | undefined;
-  /** When the next call is planned, if one is. */
+  /**
+   * When the next call is planned, if one is. Nothing shows it, so a change to
+   * it alone does not call `onChange`.
+   */
   nextRunAtMs: number | undefined;
   refreshing: boolean;
+};
+
+/** The state before the first call. */
+export const INITIAL_POLLER_STATE: PollerState = {
+  phase: "loading",
+  list: undefined,
+  polledAtMs: undefined,
+  error: undefined,
+  nextRunAtMs: undefined,
+  refreshing: false,
 };
 
 /** Options for the poller. */
 export type PollerOptions = {
   fetchList: () => Promise<CswapList>;
   getIntervalMs: () => number;
+  /**
+   * Called when a call starts and when it ends: twice for every call, with
+   * `refreshing` true and then false.
+   */
   onChange: (state: PollerState) => void;
   log?: (message: string) => void;
   now?: () => number;
@@ -55,14 +73,7 @@ const clearsList = (kind: CswapErrorKind): boolean =>
  */
 export const createPoller = (options: PollerOptions): Poller => {
   const now = options.now ?? Date.now;
-  let state: PollerState = {
-    phase: "loading",
-    list: undefined,
-    polledAtMs: undefined,
-    error: undefined,
-    nextRunAtMs: undefined,
-    refreshing: false,
-  };
+  let state = INITIAL_POLLER_STATE;
   let timer: NodeJS.Timeout | undefined;
   let running: Promise<void> | undefined;
   let failures = 0;
@@ -71,9 +82,9 @@ export const createPoller = (options: PollerOptions): Poller => {
   let focused = true;
   let missedWhileUnfocused = false;
 
-  const update = (patch: Partial<PollerState>): void => {
+  const update = (patch: Partial<PollerState>, notify = true): void => {
     state = { ...state, ...patch };
-    options.onChange(state);
+    if (notify) options.onChange(state);
   };
 
   const getNextDelayMs = (): number => {
@@ -90,12 +101,12 @@ export const createPoller = (options: PollerOptions): Poller => {
     clearTimeout(timer);
     if (!started) return;
     const delay = getNextDelayMs();
-    update({ nextRunAtMs: now() + delay });
+    update({ nextRunAtMs: now() + delay }, false);
     timer = setTimeout(() => {
       timer = undefined;
       if (!focused) {
         missedWhileUnfocused = true;
-        update({ nextRunAtMs: undefined });
+        update({ nextRunAtMs: undefined }, false);
         return;
       }
       void run();
@@ -120,7 +131,7 @@ export const createPoller = (options: PollerOptions): Poller => {
       } catch (error) {
         failures += 1;
         const kind = error instanceof CswapError ? error.kind : "failed";
-        const message = error instanceof Error ? error.message : String(error);
+        const message = toErrorMessage(error);
         options.log?.(`cswap failed (${kind}): ${message}`);
         update({
           phase: "ready",

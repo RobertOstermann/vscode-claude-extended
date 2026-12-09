@@ -3,6 +3,7 @@ import * as vscode from "vscode";
 import { COMMAND_OPEN_DASHBOARD } from "@/commands/ids";
 import { config } from "@/config";
 import type { PollerState } from "@/status/poller";
+import { INITIAL_POLLER_STATE } from "@/status/poller";
 import {
   formatWindows,
   getUsageLevel,
@@ -16,10 +17,11 @@ const REDRAW_INTERVAL_MS = 60_000;
 
 /** The status bar item that shows the usage of the active account. */
 export type StatusBar = {
-  /** Draws the item for a new state. */
-  update: (state: PollerState) => void;
-  /** Sets the estimated costs for the tooltip, and draws the item again. */
-  setCosts: (costs: CostSummary | undefined) => void;
+  /**
+   * Draws the item for a new state. `costs` replaces the estimated costs of the
+   * tooltip; without it the item keeps the costs it had.
+   */
+  update: (state: PollerState, costs?: CostSummary) => void;
   /** Draws the item again, for example after a setting changed. */
   redraw: () => void;
   dispose: () => void;
@@ -55,7 +57,6 @@ export const createStatusBar = (): StatusBar => {
   };
 
   let current = createItem();
-  let item = current.item;
 
   /** Makes a new item when the side or the priority setting changed. */
   const ensureItem = (): void => {
@@ -67,39 +68,31 @@ export const createStatusBar = (): StatusBar => {
     }
     current.item.dispose();
     current = createItem();
-    item = current.item;
+    lastTooltip = undefined;
   };
 
-  let lastState: PollerState = {
-    phase: "loading",
-    list: undefined,
-    polledAtMs: undefined,
-    error: undefined,
-    nextRunAtMs: undefined,
-    refreshing: false,
-  };
+  let lastState = INITIAL_POLLER_STATE;
 
   let costs: CostSummary | undefined;
 
+  /**
+   * The markdown of the tooltip that is set. VS Code closes and opens an open
+   * tooltip again when it changes, so the same text is not set twice.
+   */
+  let lastTooltip: string | undefined;
+
   const draw = (): void => {
     ensureItem();
+    const { item } = current;
     const state = lastState;
-    const nowMs = Date.now();
-    const context = {
-      nowMs,
-      polledAtMs: state.polledAtMs,
-      staleAfterMs: config.staleAfterMs(),
-    };
+    const context = config.readContext(state.polledAtMs);
+    const thresholds = config.thresholds();
 
-    item.tooltip = buildTooltip(
-      state,
-      context,
-      {
-        warning: config.warningThreshold(),
-        critical: config.criticalThreshold(),
-      },
-      costs,
-    );
+    const tooltip = buildTooltip(state, context, thresholds, costs);
+    if (tooltip.value !== lastTooltip) {
+      item.tooltip = tooltip;
+      lastTooltip = tooltip.value;
+    }
     item.backgroundColor = undefined;
 
     const active = state.list && readActiveAccount(state.list, context);
@@ -133,10 +126,7 @@ export const createStatusBar = (): StatusBar => {
     }
 
     if (config.highlightUsage()) {
-      const level = getUsageLevel(reading, showWeekly, {
-        warning: config.warningThreshold(),
-        critical: config.criticalThreshold(),
-      });
+      const level = getUsageLevel(reading, showWeekly, thresholds);
       if (level === "critical") {
         item.backgroundColor = new vscode.ThemeColor(
           "statusBarItem.errorBackground",
@@ -152,12 +142,9 @@ export const createStatusBar = (): StatusBar => {
   const timer = setInterval(draw, REDRAW_INTERVAL_MS);
 
   return {
-    update: (state) => {
+    update: (state, nextCosts) => {
       lastState = state;
-      draw();
-    },
-    setCosts: (next) => {
-      costs = next;
+      if (nextCosts) costs = nextCosts;
       draw();
     },
     redraw: draw,

@@ -28,6 +28,7 @@ export const LABEL_KEYS = [
   "runOutAround",
   "runOutBeforeReset",
   "readingFrom",
+  "updatedAt",
   "loginExpires",
   "planExpired",
   "estimatedCost",

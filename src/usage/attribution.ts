@@ -1,3 +1,5 @@
+import { getAccountName } from "@/cswap/accounts";
+import type { CswapAccount } from "@/cswap/types";
 import type { SessionOwner, UsageRecord } from "@/usage/types";
 
 /**
@@ -19,8 +21,35 @@ export const OTHER_SESSIONS = "other";
 
 /** An account of cswap, as far as the usage is concerned. */
 export type AttributionAccount = {
+  number: number;
   name: string;
   organizationUuid: string | undefined;
+};
+
+/** What attribution needs to know about an account of cswap. */
+export const toAttributionAccount = (
+  account: CswapAccount,
+): AttributionAccount => ({
+  number: account.number,
+  name: getAccountName(account),
+  organizationUuid: account.organizationUuid ?? undefined,
+});
+
+/**
+ * The accounts of each organization, in the order they come. Accounts without
+ * an organization are left out: no session can be traced to them.
+ */
+export const groupByOrganization = (
+  accounts: readonly AttributionAccount[],
+): Map<string, AttributionAccount[]> => {
+  const groups = new Map<string, AttributionAccount[]>();
+  for (const account of accounts) {
+    if (!account.organizationUuid) continue;
+    const group = groups.get(account.organizationUuid) ?? [];
+    group.push(account);
+    groups.set(account.organizationUuid, group);
+  }
+  return groups;
 };
 
 /** One choice of the account filter. */
@@ -41,16 +70,13 @@ export const listAccountFilters = (
   records: readonly UsageRecord[],
   owners: ReadonlyMap<string, SessionOwner>,
 ): AccountFilterOption[] => {
-  const byOrganization = new Map<string, string[]>();
-  for (const account of accounts) {
-    if (!account.organizationUuid) continue;
-    const names = byOrganization.get(account.organizationUuid) ?? [];
-    names.push(account.name);
-    byOrganization.set(account.organizationUuid, names);
-  }
+  const byOrganization = groupByOrganization(accounts);
   const options: AccountFilterOption[] = [
     { value: ALL_ACCOUNTS, names: [] },
-    ...[...byOrganization].map(([value, names]) => ({ value, names })),
+    ...[...byOrganization].map(([value, group]) => ({
+      value,
+      names: group.map((account) => account.name),
+    })),
   ];
   const known = new Set(byOrganization.keys());
   if (records.some((record) => belongsToOther(record, owners, known))) {
@@ -77,11 +103,7 @@ export const filterByAccount = (
 ): readonly UsageRecord[] => {
   if (filter === ALL_ACCOUNTS) return records;
   if (filter === OTHER_SESSIONS) {
-    const known = new Set(
-      accounts.flatMap((account) =>
-        account.organizationUuid ? [account.organizationUuid] : [],
-      ),
-    );
+    const known = new Set(groupByOrganization(accounts).keys());
     return records.filter((record) => belongsToOther(record, owners, known));
   }
   return records.filter(

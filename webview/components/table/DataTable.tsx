@@ -12,7 +12,6 @@ import {
 } from "@webview/components/ui/Card";
 import type { DataTableColumnDef } from "@webview/lib/dataTable";
 import { PAGE_SIZE_OPTIONS } from "@webview/lib/dataTable";
-import type { ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 
 /** The rows scroll inside their box from this height, in pixels. */
@@ -23,13 +22,9 @@ type DataTableProps<TData extends RowData> = {
   data: TData[];
   /** A heading for the card. */
   title?: string;
-  /** Controls beside the search. */
-  toolbar?: ReactNode;
   features?: DataTableFeatureOptions;
   /** How the rows start out sorted. */
   initialSorting?: SortingState;
-  /** Shown when there is no data at all, rather than no search results. */
-  emptyText?: string;
 };
 
 /**
@@ -42,10 +37,8 @@ export const DataTable = <TData extends RowData>({
   columns,
   data,
   title,
-  toolbar,
   features = {},
   initialSorting,
-  emptyText,
 }: DataTableProps<TData>) => {
   const { table, isPaginated, ...state } = useDataTableState({
     columns,
@@ -87,18 +80,13 @@ export const DataTable = <TData extends RowData>({
           rowCount={
             rowCount ? table.getFilteredRowModel().rows.length : undefined
           }
-        >
-          {toolbar}
-        </DataTableToolbar>
+        />
         <div
           ref={boxRef}
           className="overflow-auto rounded-md border"
           style={{ minHeight: lockedHeight, maxHeight: MAX_TABLE_HEIGHT }}
         >
-          <DataTableRows
-            table={table}
-            emptyText={data.length ? undefined : emptyText}
-          />
+          <DataTableRows table={table} />
         </div>
         {isPaginated && (
           <Pagination table={table} pageSizeOptions={PAGE_SIZE_OPTIONS} />

@@ -23,8 +23,6 @@ type Props<TData extends RowData> = {
    * change, which is what draws the rows again.
    */
   table: TanstackTableInstance<DataTableFeatures, TData>;
-  /** Replaces "Nothing matches your search.", for a table with no data at all. */
-  emptyText?: string | undefined;
 };
 
 /**
@@ -34,7 +32,6 @@ type Props<TData extends RowData> = {
  */
 export const DataTableRows = <TData extends RowData>({
   table,
-  emptyText,
 }: Props<TData>) => {
   const { t } = useI18n();
   const rows = table.getRowModel().rows;
@@ -85,7 +82,7 @@ export const DataTableRows = <TData extends RowData>({
             <TableCell colSpan={columnCount} className="h-24">
               <div className="flex size-full flex-col items-center justify-center gap-3 text-muted-foreground">
                 <SearchX className="size-5" />
-                {emptyText ?? t("noMatches")}
+                {t("noMatches")}
               </div>
             </TableCell>
           </TableRow>

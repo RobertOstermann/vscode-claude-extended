@@ -1,30 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  formatClock,
-  formatDuration,
-  formatPercent,
-  parseTime,
-} from "@/status/format";
+import { formatClock, formatDuration, formatPercent } from "@/common/format";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
-
-describe("parseTime", () => {
-  it("parses ISO times", () => {
-    expect(parseTime("2026-12-09T20:10:00Z")).toBe(
-      Date.UTC(2026, 11, 9, 20, 10),
-    );
-  });
-
-  it("returns undefined for empty or invalid values", () => {
-    expect(parseTime(undefined)).toBeUndefined();
-    expect(parseTime(null)).toBeUndefined();
-    expect(parseTime("")).toBeUndefined();
-    expect(parseTime("not a time")).toBeUndefined();
-  });
-});
 
 describe("formatDuration", () => {
   it.each([

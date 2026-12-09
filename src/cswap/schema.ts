@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { lenient } from "@/common/zod";
+
 /**
  * Zod schema for the output of `cswap list --json` (schema version 1).
  *
@@ -26,10 +28,6 @@ const usageStatusSchema = z.string().transform((status) => {
   const known = KNOWN_USAGE_STATUSES.find((value) => value === status);
   return known ?? ("unknown" as const);
 });
-
-/** Optional, and treated as missing when it does not parse. */
-const lenient = <T extends z.ZodType>(schema: T) =>
-  schema.nullish().catch(undefined);
 
 const windowSchema = z.object({
   /** Percent used (0-100). Null when the API reported no figure. */

@@ -1,4 +1,6 @@
 import type { CswapErrorKind } from "@/cswap/types";
+import type { LabelKey } from "@/dashboard/labelKeys";
+import type { UsageThresholds } from "@/status/thresholds";
 import type { UsageRange, UsageSummary } from "@/usage/types";
 
 /**
@@ -38,8 +40,11 @@ export type DashboardAccount = {
   active: boolean;
   disabled: boolean;
   windows: DashboardWindow[];
+  /** When the numbers were read, if there are numbers. */
+  updatedAtMs: number | undefined;
   /** When the reading is from, if it is old. */
   staleSinceMs: number | undefined;
+  /** When the login expires, if that is soon enough to mention. */
   loginExpiresAtMs: number | undefined;
   planExpired: boolean;
   notice: DashboardNotice | undefined;
@@ -58,7 +63,7 @@ export type DashboardAccounts = {
   accounts: DashboardAccount[];
   problem: DashboardProblem | undefined;
   polledAtMs: number | undefined;
-  thresholds: { warning: number; critical: number };
+  thresholds: UsageThresholds;
 };
 
 /** One choice of the account filter. */
@@ -78,7 +83,7 @@ export type DashboardUsage =
     };
 
 /** Texts of the dashboard, translated by the extension. `{0}` marks a value. */
-export type DashboardLabels = Record<string, string>;
+export type DashboardLabels = Record<LabelKey, string>;
 
 /** Messages from the extension to the webview. */
 export type HostMessage =
@@ -104,6 +109,9 @@ export type WebviewMessage =
   | { type: "showOutput" };
 
 export const USAGE_RANGES: readonly UsageRange[] = ["7d", "30d", "90d", "all"];
+
+/** The range the dashboard shows until one is chosen. */
+export const DEFAULT_RANGE: UsageRange = "30d";
 
 /** Whether a value from the webview is one of our messages. */
 export const isWebviewMessage = (value: unknown): value is WebviewMessage => {

@@ -73,6 +73,20 @@ describe("applyClaudeUsage", () => {
     expect(applyClaudeUsage(list, cache, nowMs)).toBe(list);
   });
 
+  it("compares with the time of cswap's last good reading after a failure", () => {
+    const failed = structuredClone(list);
+    const active = getActiveAccount(failed)!;
+    active.lastGoodUsage = active.usage;
+    active.lastGoodFetchedAt = new Date(nowMs - 30_000).toISOString();
+    active.usage = null;
+    active.usageFetchedAt = null;
+    active.usageAgeSeconds = null;
+    // Claude Code read its usage a minute ago, before cswap's last good reading
+    expect(
+      applyClaudeUsage(failed, parseClaudeUsageCache(cacheText()), nowMs),
+    ).toBe(failed);
+  });
+
   it("ignores a reading whose reset time belongs to another account", () => {
     const cache = parseClaudeUsageCache(
       cacheText({

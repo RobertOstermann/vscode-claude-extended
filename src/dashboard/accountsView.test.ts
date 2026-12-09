@@ -43,6 +43,12 @@ describe("buildAccounts", () => {
     expect(active?.notice).toBeUndefined();
   });
 
+  it("gives the time of the reading, and no time without one", () => {
+    expect(result.accounts[0]?.updatedAtMs).toBe(fetchedAtMs);
+    expect(result.accounts[0]?.staleSinceMs).toBeUndefined();
+    expect(result.accounts[1]?.updatedAtMs).toBeUndefined();
+  });
+
   it("puts the organization and plan on the account", () => {
     const second = result.accounts[1];
     expect(second?.organization).toBe("Example Org");
@@ -55,6 +61,15 @@ describe("buildAccounts", () => {
       tone: "info",
       text: "Usage shows while active.",
     });
+  });
+
+  it("gives the login expiry only when it is soon", () => {
+    expect(result.accounts[0]?.loginExpiresAtMs).toBeUndefined();
+    const list = loadList("list-ok.json");
+    list.accounts[0]!.loginExpiresAt = "2026-12-11T00:00:00Z";
+    expect(build(stateOf({ list })).accounts[0]?.loginExpiresAtMs).toBe(
+      Date.parse("2026-12-11T00:00:00Z"),
+    );
   });
 
   it("explains an unknown number", () => {

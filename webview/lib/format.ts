@@ -1,6 +1,13 @@
 /** Number formatting for the dashboard. */
 
-export { formatCost } from "@/status/format";
+import type { UsageLevel, UsageThresholds } from "@/status/thresholds";
+import { getLevel } from "@/status/thresholds";
+
+export { formatCost } from "@/common/format";
+
+/** The share of a part in a whole, in percent. 0 when the whole is 0. */
+export const share = (part: number, whole: number): number =>
+  whole > 0 ? (part / whole) * 100 : 0;
 
 /** `1.2M`, `34.5K`, or `812`. */
 export const formatCompact = (value: number, locale: string): string =>
@@ -30,13 +37,14 @@ export const formatDateTime = (timeMs: number, locale: string): string =>
     minute: "2-digit",
   }).format(new Date(timeMs));
 
+const TONES = {
+  normal: "success",
+  warning: "warning",
+  critical: "destructive",
+} as const satisfies Record<UsageLevel, string>;
+
 /** Which color a usage percent gets. */
 export const usageTone = (
   pct: number,
-  thresholds: { warning: number; critical: number },
-): "success" | "warning" | "destructive" =>
-  pct >= thresholds.critical
-    ? "destructive"
-    : pct >= thresholds.warning
-      ? "warning"
-      : "success";
+  thresholds: UsageThresholds,
+): (typeof TONES)[UsageLevel] => TONES[getLevel(pct, thresholds)];

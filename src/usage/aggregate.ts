@@ -1,3 +1,4 @@
+import { startOfDay } from "@/common/time";
 import { estimateCost } from "@/usage/pricing";
 import type {
   DayUsage,
@@ -52,17 +53,22 @@ const addRecord = (
   return cost;
 };
 
+/** The value of a key, after adding a new one when the map has none. */
+const getOrCreate = <K, V>(map: Map<K, V>, key: K, create: () => V): V => {
+  let value = map.get(key);
+  if (value === undefined) {
+    value = create();
+    map.set(key, value);
+  }
+  return value;
+};
+
 /** The local date of a time, for example `2026-12-09`. */
 export const dateKey = (timeMs: number): string => {
   const date = new Date(timeMs);
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${date.getFullYear()}-${month}-${day}`;
-};
-
-const startOfDay = (timeMs: number): Date => {
-  const date = new Date(timeMs);
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 };
 
 /** Every local date from `start` to `end`, both included. */
@@ -121,32 +127,29 @@ export const summarize = (
       day.byModel[record.model] = (day.byModel[record.model] ?? 0) + cost;
     }
 
-    let model = models.get(record.model);
-    if (!model) {
-      model = { ...emptyTotals(), model: record.model };
-      models.set(record.model, model);
-    }
-    addRecord(model, record);
-
-    let project = projects.get(record.project);
-    if (!project) {
-      project = { ...emptyTotals(), project: record.project };
-      projects.set(record.project, project);
-    }
-    addRecord(project, record);
-
-    let session = sessions.get(record.sessionId);
-    if (!session) {
-      session = {
+    addRecord(
+      getOrCreate(models, record.model, () => ({
         ...emptyTotals(),
-        sessionId: record.sessionId,
+        model: record.model,
+      })),
+      record,
+    );
+    addRecord(
+      getOrCreate(projects, record.project, () => ({
+        ...emptyTotals(),
         project: record.project,
-        firstMs: record.timestampMs,
-        lastMs: record.timestampMs,
-        models: [],
-      };
-      sessions.set(record.sessionId, session);
-    }
+      })),
+      record,
+    );
+
+    const session = getOrCreate(sessions, record.sessionId, () => ({
+      ...emptyTotals(),
+      sessionId: record.sessionId,
+      project: record.project,
+      firstMs: record.timestampMs,
+      lastMs: record.timestampMs,
+      models: [],
+    }));
     addRecord(session, record);
     session.firstMs = Math.min(session.firstMs, record.timestampMs);
     session.lastMs = Math.max(session.lastMs, record.timestampMs);

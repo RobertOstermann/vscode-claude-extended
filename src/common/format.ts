@@ -1,17 +1,6 @@
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "@/common/time";
+
 /** Pure formatting helpers. These do not import `vscode`. */
-
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
-
-/** Parses an ISO time to epoch milliseconds, or undefined if it is not valid. */
-export const parseTime = (
-  value: string | null | undefined,
-): number | undefined => {
-  if (!value) return undefined;
-  const time = Date.parse(value);
-  return Number.isNaN(time) ? undefined : time;
-};
 
 /**
  * A short duration: `3d 12h`, `4h 44m`, `12m`, or `<1m`. Shows the two largest

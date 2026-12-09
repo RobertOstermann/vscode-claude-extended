@@ -33,12 +33,11 @@ const FUZZY_THRESHOLD = 0.4;
 export const matchesFuzzy = (text: string, query: string): boolean => {
   const search = query.trim();
   if (search === "") return true;
-  return (
-    new Fuse([text], {
-      threshold: FUZZY_THRESHOLD,
-      ignoreLocation: true,
-    }).search(search).length > 0
-  );
+  // One string against one search: no index to build
+  return Fuse.match(search, text, {
+    threshold: FUZZY_THRESHOLD,
+    ignoreLocation: true,
+  }).isMatch;
 };
 
 /** The global filter of a `DataTable`: a fuzzy search over the cells of a row. */

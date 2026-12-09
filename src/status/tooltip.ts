@@ -4,27 +4,40 @@ import {
   COMMAND_ADD_ACCOUNT,
   COMMAND_INSTALL_CSWAP,
   COMMAND_OPEN_DASHBOARD,
+  COMMAND_OPEN_SETTINGS,
   COMMAND_REFRESH,
   COMMAND_SHOW_OUTPUT,
   COMMAND_SIGN_IN_AGAIN,
   COMMAND_SWITCH_ACCOUNT,
 } from "@/commands/ids";
+import { formatClock, formatCost, formatDuration } from "@/common/format";
+import { SETTING_IDS } from "@/config";
 import {
+  getAccountDetails,
+  getAccountIcon,
   getAccountName,
-  getActiveAccount,
-  getOrganizationName,
+  getExpiringLoginMs,
+  sortActiveFirst,
 } from "@/cswap/accounts";
 import type { CswapAccount } from "@/cswap/types";
-import { describeCswapFailure } from "@/status/describeError";
 import {
-  formatClock,
-  formatCost,
-  formatDuration,
-  parseTime,
-} from "@/status/format";
+  describeAccountStatus,
+  describeProblem,
+  describeUnknownReason,
+} from "@/messages/describeError";
+import {
+  colored,
+  commandLink,
+  dim,
+  escape,
+  INDENT,
+  usageBar,
+} from "@/status/markdown";
 import type { PollerState } from "@/status/poller";
 import type { ReadContext, WindowReading } from "@/status/reading";
 import { readAccount } from "@/status/reading";
+import type { UsageLevel, UsageThresholds } from "@/status/thresholds";
+import { getLevel } from "@/status/thresholds";
 import type { CostPeriods, CostSummary } from "@/usage/costs";
 
 /** Commands the tooltip links to. They must be allowed in `isTrusted`. */
@@ -32,100 +45,51 @@ const TRUSTED_COMMANDS = [
   COMMAND_ADD_ACCOUNT,
   COMMAND_INSTALL_CSWAP,
   COMMAND_OPEN_DASHBOARD,
+  COMMAND_OPEN_SETTINGS,
   COMMAND_REFRESH,
   COMMAND_SHOW_OUTPUT,
   COMMAND_SIGN_IN_AGAIN,
   COMMAND_SWITCH_ACCOUNT,
-  "workbench.action.openSettings",
 ];
 
-/** Escapes text so it is not read as Markdown. */
-const escape = (text: string): string =>
-  text.replace(/[\\`*_{}[\]()<>#+\-.!|~]/g, "\\$&");
-
-const commandLink = (
-  label: string,
-  command: string,
-  args?: unknown[],
-): string =>
-  `[${label}](command:${command}${
-    args ? `?${encodeURIComponent(JSON.stringify(args))}` : ""
-  })`;
-
-/** The login is mentioned when it expires within this time. */
-const LOGIN_WARNING_MS = 7 * 24 * 60 * 60_000;
-
-const BAR_SEGMENTS = 10;
-
-/** Usage levels from which a window turns yellow and red. */
-export type TooltipThresholds = { warning: number; critical: number };
-
-const DEFAULT_THRESHOLDS: TooltipThresholds = { warning: 70, critical: 85 };
-
-/** Wraps text in a theme color. Needs `supportHtml` on the Markdown string. */
-const colored = (text: string, themeColor: string): string =>
-  `<span style="color:var(--vscode-${themeColor});">${text}</span>`;
-
-const levelColor = (pct: number, thresholds: TooltipThresholds): string =>
-  pct >= thresholds.critical
-    ? "charts-red"
-    : pct >= thresholds.warning
-      ? "charts-yellow"
-      : "charts-green";
-
-/** A small colored bar for a percent, for example `▰▰▱▱▱▱▱▱▱▱`. */
-const usageBar = (pct: number, thresholds: TooltipThresholds): string => {
-  const filled = Math.round(
-    (Math.min(100, Math.max(0, pct)) / 100) * BAR_SEGMENTS,
-  );
-  return (
-    (filled > 0
-      ? colored("▰".repeat(filled), levelColor(pct, thresholds))
-      : "") +
-    (filled < BAR_SEGMENTS
-      ? colored("▱".repeat(BAR_SEGMENTS - filled), "descriptionForeground")
-      : "")
-  );
+const LEVEL_COLORS: Record<UsageLevel, string> = {
+  normal: "charts-green",
+  warning: "charts-yellow",
+  critical: "charts-red",
 };
 
-/** Dimmed text for details. */
-const dim = (text: string): string => colored(text, "descriptionForeground");
-
-/** Indent for the detail line under a window. */
-const INDENT = "&emsp;&ensp;";
+const levelColor = (pct: number, thresholds: UsageThresholds): string =>
+  LEVEL_COLORS[getLevel(pct, thresholds)];
 
 /**
  * Two lines for a usage window: the percent with a colored bar, then dimmed
  * details such as the reset time and pace, for example `**Session** 6%
- * ▰▱▱▱▱▱▱▱▱▱` and `resets 14:10 (in 4h 33m)`.
+ * ▰▱▱▱▱▱▱▱▱▱` and `resets 14:10 (4h 33m)`.
  */
 const windowLines = (
   label: string,
   window: WindowReading,
   nowMs: number,
   locale: string,
-  thresholds: TooltipThresholds,
+  thresholds: UsageThresholds,
 ): string[] => {
   const name = `**${label}**`;
   if (window.pct === undefined) {
-    const reason =
-      window.unknownReason === "reset"
-        ? vscode.l10n.t("reset, waiting for a new reading")
-        : window.unknownReason === "too-old"
-          ? vscode.l10n.t("reading too old")
-          : vscode.l10n.t("unknown");
-    return [`${name} --`, `${INDENT}${dim(reason)}`];
+    return [
+      `${name} --`,
+      `${INDENT}${dim(describeUnknownReason(window.unknownReason))}`,
+    ];
   }
   const pct = Math.round(window.pct);
   const lines = [
-    `${name} ${colored(`**${pct}%**`, levelColor(pct, thresholds))}  ${usageBar(pct, thresholds)}`,
+    `${name} ${colored(`**${pct}%**`, levelColor(pct, thresholds))}  ${usageBar(pct, levelColor(pct, thresholds))}`,
   ];
   const details: string[] = [];
   if (window.resetsAtMs !== undefined) {
     details.push(
       dim(
         vscode.l10n.t(
-          "resets {0} (in {1})",
+          "resets {0} ({1})",
           formatClock(window.resetsAtMs, nowMs, locale),
           formatDuration(window.resetsAtMs - nowMs),
         ),
@@ -175,63 +139,34 @@ const costLine = (
   return `**${label}**  ${dim(parts.join("  ·  "))}`;
 };
 
-/** Why an account has no usage to show, in words. */
-const explainStatus = (
+/** Why an account has no usage to show, as a line, or undefined. */
+const statusLine = (
   account: CswapAccount,
   nowMs: number,
   locale: string,
 ): string | undefined => {
-  switch (account.usageStatus) {
-    case "ok":
-      return undefined;
-    case "unavailable": {
-      if (account.usageError === "http-429") {
-        const retryAt = parseTime(account.usageRetryAt);
-        return retryAt !== undefined && retryAt > nowMs
-          ? vscode.l10n.t(
-              "Rate limited by Anthropic. Trying again around {0}.",
-              formatClock(retryAt, nowMs, locale),
-            )
-          : vscode.l10n.t("Rate limited by Anthropic. Trying again soon.");
-      }
-      return account.usageError
-        ? vscode.l10n.t("Usage unavailable ({0}).", escape(account.usageError))
-        : vscode.l10n.t("Usage unavailable.");
-    }
-    case "token_expired":
-      return vscode.l10n.t("The login token expired. cswap will renew it.");
-    case "relogin_required":
-      return `${vscode.l10n.t("Login expired.")} ${commandLink(
-        vscode.l10n.t("Sign in again"),
-        COMMAND_SIGN_IN_AGAIN,
-        [account.number],
-      )}`;
-    case "keychain_unavailable":
-      return vscode.l10n.t("The keychain could not be read.");
-    case "foreign_credential":
-      return vscode.l10n.t("Claude Code is signed in as a different account.");
-    case "no_credentials":
-      return vscode.l10n.t("No saved login.");
-    case "api_key":
-      return vscode.l10n.t("API key account, there is no usage limit to show.");
-    default:
-      return vscode.l10n.t("Usage unavailable.");
-  }
+  const notice = describeAccountStatus(account, nowMs, locale, escape);
+  if (!notice) return undefined;
+  if (notice.tone === "muted") return `${INDENT}${dim(notice.text)}`;
+  const action =
+    notice.action === "signIn"
+      ? ` ${commandLink(vscode.l10n.t("Sign in again"), COMMAND_SIGN_IN_AGAIN, [
+          account.number,
+        ])}`
+      : "";
+  return `$(info) ${notice.text}${action}`;
 };
 
 const accountBlock = (
   account: CswapAccount,
   context: ReadContext,
   locale: string,
-  thresholds: TooltipThresholds,
+  thresholds: UsageThresholds,
   costs: CostPeriods | undefined,
 ): string[] => {
   const reading = readAccount(account, context);
-  const organization = getOrganizationName(account);
-  const details = [organization, account.plan?.label]
-    .filter(Boolean)
-    .map((text) => escape(text!));
-  const title = `${account.active ? "$(circle-filled)" : "$(circle-outline)"} **${escape(getAccountName(account))}**${
+  const details = getAccountDetails(account).map(escape);
+  const title = `${getAccountIcon(account)} **${escape(getAccountName(account))}**${
     account.disabled ? `  ·  ${vscode.l10n.t("disabled")}` : ""
   }`;
 
@@ -283,30 +218,15 @@ const accountBlock = (
   if (costs) {
     lines.push(costLine(vscode.l10n.t("Cost"), costs, locale));
   }
-  // cswap cannot read the usage of an account that is not active.
-  const onlyWhenActive =
-    !account.active &&
-    account.usageStatus === "unavailable" &&
-    !account.usageError &&
-    reading.source === "none";
-  const explanation = onlyWhenActive
-    ? undefined
-    : explainStatus(account, context.nowMs, locale);
-  if (onlyWhenActive) {
-    lines.push(`${INDENT}${dim(vscode.l10n.t("Usage shows while active."))}`);
-  } else if (explanation) {
-    lines.push(`$(info) ${explanation}`);
-  }
+  const status = statusLine(account, context.nowMs, locale);
+  if (status) lines.push(status);
   if (account.plan?.expired) {
     lines.push(
       colored(`$(error) ${vscode.l10n.t("Plan expired.")}`, "charts-red"),
     );
   }
-  const loginExpiresAtMs = parseTime(account.loginExpiresAt);
-  if (
-    loginExpiresAtMs !== undefined &&
-    loginExpiresAtMs - context.nowMs < LOGIN_WARNING_MS
-  ) {
+  const loginExpiresAtMs = getExpiringLoginMs(account, context.nowMs);
+  if (loginExpiresAtMs !== undefined) {
     lines.push(
       colored(
         `$(key) ${vscode.l10n.t(
@@ -323,24 +243,18 @@ const accountBlock = (
 /** The message when cswap could not be reached, or has no accounts. */
 const errorNotice = (state: PollerState): string | undefined => {
   if (!state.error) return undefined;
+  const problem = describeProblem(state.error, escape);
   switch (state.error.kind) {
     case "not-installed":
-      return `${vscode.l10n.t(
-        "cswap was not found. It can be installed with `uv tool install claude-swap` (or `pipx install claude-swap`).",
-      )} ${vscode.l10n.t("If it is installed somewhere else,")} ${commandLink(
+      return `${problem} ${vscode.l10n.t("If it is installed somewhere else,")} ${commandLink(
         vscode.l10n.t("set its path"),
-        "workbench.action.openSettings",
-        ["claude-extended.executablePath"],
+        COMMAND_OPEN_SETTINGS,
+        [SETTING_IDS.executablePath],
       )}. ${commandLink(vscode.l10n.t("Install cswap"), COMMAND_INSTALL_CSWAP)}`;
     case "no-accounts":
-      return `${vscode.l10n.t(
-        "cswap has no accounts yet. If Claude Code is already signed in, run `cswap add` in a terminal.",
-      )} ${commandLink(vscode.l10n.t("Sign in to an account"), COMMAND_ADD_ACCOUNT)}`;
+      return `${problem} ${commandLink(vscode.l10n.t("Sign in to an account"), COMMAND_ADD_ACCOUNT)}`;
     default:
-      return `${vscode.l10n.t(
-        "Could not reach cswap: {0}",
-        escape(describeCswapFailure(state.error.kind, state.error.message)),
-      )} ${commandLink(vscode.l10n.t("Show log"), COMMAND_SHOW_OUTPUT)}`;
+      return `${problem} ${commandLink(vscode.l10n.t("Show log"), COMMAND_SHOW_OUTPUT)}`;
   }
 };
 
@@ -348,7 +262,7 @@ const errorNotice = (state: PollerState): string | undefined => {
 export const buildTooltip = (
   state: PollerState,
   context: ReadContext,
-  thresholds: TooltipThresholds = DEFAULT_THRESHOLDS,
+  thresholds: UsageThresholds,
   costs?: CostSummary,
 ): vscode.MarkdownString => {
   const locale = vscode.env.language;
@@ -361,12 +275,7 @@ export const buildTooltip = (
   if (notice) sections.push(`$(warning) ${notice}`);
 
   if (state.list) {
-    const active = getActiveAccount(state.list);
-    const ordered = [...state.list.accounts].sort(
-      (a, b) =>
-        Number(b === active) - Number(a === active) || a.number - b.number,
-    );
-    for (const account of ordered) {
+    for (const account of sortActiveFirst(state.list)) {
       sections.push(
         accountBlock(
           account,

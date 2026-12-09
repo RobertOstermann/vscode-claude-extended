@@ -11,11 +11,13 @@ import type {
   DashboardUsage,
   HostMessage,
 } from "@/dashboard/protocol";
+import { DEFAULT_RANGE } from "@/dashboard/protocol";
+import { ALL_ACCOUNTS } from "@/usage/attribution";
 import type { UsageRange } from "@/usage/types";
 
 export const App = () => {
   const [i18n, setI18n] = useState<I18n | undefined>(undefined);
-  const [range, setRange] = useState<UsageRange>("30d");
+  const [range, setRange] = useState<UsageRange>(DEFAULT_RANGE);
   const [accounts, setAccounts] = useState<DashboardAccounts | undefined>(
     undefined,
   );
@@ -73,7 +75,9 @@ export const App = () => {
           accountOptions={
             usage.status === "ready" ? usage.accountOptions : undefined
           }
-          accountFilter={usage.status === "ready" ? usage.accountFilter : "all"}
+          accountFilter={
+            usage.status === "ready" ? usage.accountFilter : ALL_ACCOUNTS
+          }
           onAccountFilterChange={(filter) =>
             postMessage({ type: "setAccountFilter", filter })
           }

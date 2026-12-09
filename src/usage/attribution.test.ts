@@ -3,11 +3,14 @@ import { describe, expect, it } from "vitest";
 import {
   ALL_ACCOUNTS,
   filterByAccount,
+  groupByOrganization,
   listAccountFilters,
   OTHER_SESSIONS,
+  toAttributionAccount,
 } from "@/usage/attribution";
 import { parseSessionOwner } from "@/usage/parse";
 import type { SessionOwner, UsageRecord } from "@/usage/types";
+import { loadList } from "~/helpers";
 
 const record = (sessionId: string): UsageRecord => ({
   key: sessionId,
@@ -39,9 +42,9 @@ const owners = new Map([
   ["removed", owner("removed", "org-gone")],
 ]);
 const accounts = [
-  { name: "one@example.com", organizationUuid: "org-a" },
-  { name: "two@example.com", organizationUuid: "org-b" },
-  { name: "key", organizationUuid: undefined },
+  { number: 1, name: "one@example.com", organizationUuid: "org-a" },
+  { number: 2, name: "two@example.com", organizationUuid: "org-b" },
+  { number: 3, name: "key", organizationUuid: undefined },
 ];
 
 const ids = (list: readonly UsageRecord[]) => list.map((r) => r.sessionId);
@@ -82,8 +85,8 @@ describe("listAccountFilters", () => {
 
   it("shares one choice between accounts of one organization", () => {
     const shared = [
-      { name: "one", organizationUuid: "org-a" },
-      { name: "two", organizationUuid: "org-a" },
+      { number: 1, name: "one", organizationUuid: "org-a" },
+      { number: 2, name: "two", organizationUuid: "org-a" },
     ];
     expect(listAccountFilters(shared, [record("a1")], owners)).toEqual([
       { value: ALL_ACCOUNTS, names: [] },
@@ -102,6 +105,28 @@ describe("listAccountFilters", () => {
       "org-a",
       "org-b",
     ]);
+  });
+});
+
+describe("groupByOrganization", () => {
+  it("groups the accounts by organization, and leaves out those without one", () => {
+    const shared = [
+      ...accounts,
+      { number: 4, name: "four", organizationUuid: "org-a" },
+    ];
+    const groups = groupByOrganization(shared);
+    expect([...groups.keys()]).toEqual(["org-a", "org-b"]);
+    expect(groups.get("org-a")?.map((a) => a.number)).toEqual([1, 4]);
+  });
+});
+
+describe("toAttributionAccount", () => {
+  it("keeps the number, name, and organization of a cswap account", () => {
+    const [first, second] = loadList("list-ok.json").accounts;
+    expect(toAttributionAccount({ ...first!, organizationUuid: null })).toEqual(
+      { number: 1, name: "user1@example.com", organizationUuid: undefined },
+    );
+    expect(toAttributionAccount(second!).number).toBe(2);
   });
 });
 
