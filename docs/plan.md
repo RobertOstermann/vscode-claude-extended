@@ -245,7 +245,7 @@ Decisions made while building it:
   reset times are only in the tooltip. `showWeekly` drops the 7d part.
 - No warning or error background by default. `highlightUsage` (off) turns it
   on, with `warningThreshold` (70) and `criticalThreshold` (85).
-- The tooltip lists **all** accounts (active first) with both windows, reset
+- The tooltip lists **all** accounts (in cswap number order, whichever is active) with both windows, reset
   time and countdown, pace, the age of the reading, and why usage is missing.
   Each inactive account has a **Switch** link, and the footer has **Refresh**
   and **Switch account...**. The links are command links, allowed through

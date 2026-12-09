@@ -17,7 +17,7 @@ import {
   getAccountIcon,
   getAccountName,
   getExpiringLoginMs,
-  sortActiveFirst,
+  sortAccounts,
 } from "@/cswap/accounts";
 import type { CswapAccount } from "@/cswap/types";
 import {
@@ -275,7 +275,7 @@ export const buildTooltip = (
   if (notice) sections.push(`$(warning) ${notice}`);
 
   if (state.list) {
-    for (const account of sortActiveFirst(state.list)) {
+    for (const account of sortAccounts(state.list.accounts)) {
       sections.push(
         accountBlock(
           account,

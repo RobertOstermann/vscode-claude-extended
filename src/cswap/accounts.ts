@@ -19,14 +19,12 @@ export const getOrganizationName = (
     ? account.organizationName
     : undefined;
 
-/** The accounts of a list, the active one first, then by number. */
-export const sortActiveFirst = (list: CswapList): CswapAccount[] => {
-  const active = getActiveAccount(list);
-  return [...list.accounts].sort(
-    (a, b) =>
-      Number(b === active) - Number(a === active) || a.number - b.number,
-  );
-};
+/**
+ * The accounts of a list by number, so their order stays the same whichever one
+ * is active.
+ */
+export const sortAccounts = (accounts: CswapAccount[]): CswapAccount[] =>
+  [...accounts].sort((a, b) => a.number - b.number);
 
 /** What to show under an account's name: its organization and plan. */
 export const getAccountDetails = (account: CswapAccount): string[] =>

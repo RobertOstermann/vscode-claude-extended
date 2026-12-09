@@ -7,7 +7,7 @@ import {
   getActiveAccount,
   getExpiringLoginMs,
   getOrganizationName,
-  sortActiveFirst,
+  sortAccounts,
 } from "@/cswap/accounts";
 import { loadList } from "~/helpers";
 
@@ -35,7 +35,7 @@ describe("accounts", () => {
     expect(getOrganizationName(list.accounts[1]!)).toBe("Example Org");
   });
 
-  it("puts the active account first, then the others by number", () => {
+  it("orders the accounts by number, whichever one is active", () => {
     const shuffled = {
       ...list,
       activeAccountNumber: 2,
@@ -45,7 +45,9 @@ describe("accounts", () => {
         { ...list.accounts[0]!, number: 1, active: false },
       ],
     };
-    expect(sortActiveFirst(shuffled).map((a) => a.number)).toEqual([2, 1, 3]);
+    expect(sortAccounts(shuffled.accounts).map((a) => a.number)).toEqual([
+      1, 2, 3,
+    ]);
     expect(shuffled.accounts.map((a) => a.number)).toEqual([3, 2, 1]);
   });
 

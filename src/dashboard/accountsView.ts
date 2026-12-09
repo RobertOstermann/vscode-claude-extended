@@ -4,7 +4,7 @@ import {
   getAccountName,
   getExpiringLoginMs,
   getOrganizationName,
-  sortActiveFirst,
+  sortAccounts,
 } from "@/cswap/accounts";
 import type { CswapAccount } from "@/cswap/types";
 import type {
@@ -100,14 +100,14 @@ const toAccount = (
 const toProblem = (state: PollerState): DashboardProblem | undefined =>
   state.error && { kind: state.error.kind, text: describeProblem(state.error) };
 
-/** The accounts for the dashboard: the active one first. */
+/** The accounts for the dashboard, by number. */
 export const buildAccounts = (
   state: PollerState,
   context: ReadContext,
   thresholds: UsageThresholds,
   locale: string = vscode.env.language,
 ): DashboardAccounts => {
-  const ordered = state.list ? sortActiveFirst(state.list) : [];
+  const ordered = state.list ? sortAccounts(state.list.accounts) : [];
   return {
     loading: state.phase === "loading",
     refreshing: state.refreshing,

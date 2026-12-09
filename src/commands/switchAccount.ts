@@ -7,6 +7,7 @@ import {
   getAccountDetails,
   getAccountIcon,
   getAccountName,
+  sortAccounts,
 } from "@/cswap/accounts";
 import type { CswapClient } from "@/cswap/client";
 import type { CswapAccount } from "@/cswap/types";
@@ -45,7 +46,7 @@ const pickAccount = async (
   poller: Poller,
 ): Promise<CswapAccount | "add" | undefined> => {
   const context = config.readContext(poller.getState().polledAtMs);
-  const accountItems: AccountItem[] = accounts.map((account) => {
+  const accountItems: AccountItem[] = sortAccounts(accounts).map((account) => {
     const reading = readAccount(account, context);
     return {
       account,
