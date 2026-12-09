@@ -101,6 +101,38 @@ describe("applyClaudeUsage", () => {
     expect(applyClaudeUsage(list, cache, nowMs)).toBe(list);
   });
 
+  it("ignores a reading of the previous account after a switch to one without usage", () => {
+    // Switched to the Enterprise seat, which has no limits, while a Claude Code
+    // session still on the Pro login keeps writing the Pro numbers.
+    const switched = structuredClone(list);
+    switched.activeAccountNumber = 2;
+    for (const account of switched.accounts) {
+      account.active = account.number === 2;
+    }
+    const cache = parseClaudeUsageCache(cacheText());
+    expect(applyClaudeUsage(switched, cache, nowMs)).toBe(switched);
+  });
+
+  it("uses a reading that matches no account after a switch to one without usage", () => {
+    const switched = structuredClone(list);
+    switched.activeAccountNumber = 2;
+    for (const account of switched.accounts) {
+      account.active = account.number === 2;
+    }
+    const cache = parseClaudeUsageCache(
+      cacheText({
+        data: {
+          five_hour: {
+            utilization: 12,
+            resets_at: new Date(nowMs + 2 * 3_600_000).toISOString(),
+          },
+        },
+      }),
+    );
+    const result = applyClaudeUsage(switched, cache, nowMs);
+    expect(getActiveAccount(result)?.usage?.fiveHour?.pct).toBe(12);
+  });
+
   it("ignores a reading from the future", () => {
     const cache = parseClaudeUsageCache(
       cacheText({ fetchedAt: nowMs + 3_600_000 }),

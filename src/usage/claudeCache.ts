@@ -6,7 +6,12 @@ import { tryParseJson } from "@/common/json";
 import { MINUTE_MS, parseTime, WEEK_MS } from "@/common/time";
 import { lenient } from "@/common/zod";
 import { getActiveAccount } from "@/cswap/accounts";
-import type { CswapList, CswapUsage, CswapWindow } from "@/cswap/types";
+import type {
+  CswapAccount,
+  CswapList,
+  CswapUsage,
+  CswapWindow,
+} from "@/cswap/types";
 import { readFetchedAt } from "@/status/reading";
 
 /**
@@ -113,6 +118,9 @@ const toUsage = (cache: ClaudeUsageCache, nowMs: number): CswapUsage => {
   };
 };
 
+const isSameReset = (aMs: number, bMs: number): boolean =>
+  Math.abs(aMs - bMs) <= RESET_TOLERANCE_MS;
+
 /**
  * Whether the cache is about the account cswap reports as active. Right after a
  * switch the file may still hold the previous account's numbers, so when cswap
@@ -128,8 +136,44 @@ const matchesAccount = (
   const cached = parseTime(cacheWindow?.resets_at);
   if (known === undefined || cached === undefined) return true;
   if (known <= nowMs) return true;
-  return Math.abs(known - cached) <= RESET_TOLERANCE_MS;
+  return isSameReset(known, cached);
 };
+
+/**
+ * Whether the cache matches the reset times of another account than the active
+ * one. Claude Code sessions that were started before a switch keep using the
+ * old login and keep writing its numbers to the file, so the file may describe
+ * an account that is no longer active. A switch to an account without limits
+ * (for example an Enterprise seat) leaves nothing to compare against on the
+ * active account, so the other accounts are checked too.
+ */
+const matchesOtherAccount = (
+  list: CswapList,
+  active: CswapAccount,
+  cache: ClaudeUsageCache,
+  nowMs: number,
+): boolean =>
+  list.accounts.some((account) => {
+    if (account.number === active.number) return false;
+    const usage = account.usage ?? account.lastGoodUsage;
+    const pairs = [
+      [usage?.fiveHour, cache.data.five_hour],
+      [usage?.sevenDay, cache.data.seven_day],
+    ] as const;
+    const comparable = pairs.filter(
+      ([known, cached]) =>
+        parseTime(known?.resetsAt) !== undefined &&
+        parseTime(cached?.resets_at) !== undefined,
+    );
+    return (
+      comparable.length > 0 &&
+      comparable.every(([known, cached]) => {
+        const knownMs = parseTime(known?.resetsAt)!;
+        if (knownMs <= nowMs) return false;
+        return isSameReset(knownMs, parseTime(cached?.resets_at)!);
+      })
+    );
+  });
 
 /**
  * Replaces the usage of the active account with Claude Code's own reading when
@@ -160,6 +204,7 @@ export const applyClaudeUsage = (
   ) {
     return list;
   }
+  if (matchesOtherAccount(list, active, cache, nowMs)) return list;
 
   return {
     ...list,
