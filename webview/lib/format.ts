@@ -1,15 +1,6 @@
 /** Number formatting for the dashboard. */
 
-/** `$12.34`, or `<$0.01` for a small amount. */
-export const formatCost = (usd: number, locale: string): string => {
-  if (usd > 0 && usd < 0.01) return `<${formatCost(0.01, locale)}`;
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: usd >= 1000 ? 0 : 2,
-    maximumFractionDigits: usd >= 1000 ? 0 : 2,
-  }).format(usd);
-};
+export { formatCost } from "@/status/format";
 
 /** `1.2M`, `34.5K`, or `812`. */
 export const formatCompact = (value: number, locale: string): string =>

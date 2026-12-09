@@ -8,22 +8,30 @@ import {
   COMMAND_SWITCH_ACCOUNT,
 } from "@/commands/ids";
 import { config } from "@/config";
+import { getAccountName } from "@/cswap/accounts";
 import { buildAccounts } from "@/dashboard/accountsView";
 import { buildDashboardHtml, createNonce } from "@/dashboard/html";
 import { buildLabels } from "@/dashboard/labels";
 import type {
-  DashboardUsage,
+  DashboardAccountOption,
   HostMessage,
   WebviewMessage,
 } from "@/dashboard/protocol";
 import { isWebviewMessage, USAGE_RANGES } from "@/dashboard/protocol";
 import type { Poller } from "@/status/poller";
 import { summarize } from "@/usage/aggregate";
+import {
+  ALL_ACCOUNTS,
+  filterByAccount,
+  listAccountFilters,
+  OTHER_SESSIONS,
+} from "@/usage/attribution";
 import type { UsageScanner } from "@/usage/scanner";
-import type { UsageRange, UsageRecord } from "@/usage/types";
+import type { SessionOwner, UsageRange, UsageRecord } from "@/usage/types";
 
 const VIEW_TYPE = "claude-extended.dashboard";
 const RANGE_KEY = "dashboardRange";
+const ACCOUNT_KEY = "dashboardAccount";
 const DEFAULT_RANGE: UsageRange = "30d";
 /** The logs are read again when the dashboard comes back after this long. */
 const RESCAN_AFTER_MS = 60_000;
@@ -48,6 +56,7 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
   const { context, poller, scanner, log } = deps;
   let panel: vscode.WebviewPanel | undefined;
   let records: UsageRecord[] | undefined;
+  let owners = new Map<string, SessionOwner>();
   let scannedAtMs = 0;
   let scanning = false;
 
@@ -56,6 +65,8 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
     return USAGE_RANGES.find((range) => range === stored) ?? DEFAULT_RANGE;
   };
   let range = readRange();
+  let accountFilter =
+    context.globalState.get<string>(ACCOUNT_KEY) ?? ALL_ACCOUNTS;
 
   const post = (message: HostMessage): void => {
     void panel?.webview.postMessage(message);
@@ -80,15 +91,50 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
     });
   };
 
+  /** The accounts of cswap, as far as telling the sessions apart goes. */
+  const attributionAccounts = () =>
+    (poller.getState().list?.accounts ?? []).map((account) => ({
+      name: getAccountName(account),
+      organizationUuid: account.organizationUuid ?? undefined,
+    }));
+
   const postUsage = (): void => {
-    const usage: DashboardUsage = records
-      ? {
-          status: "ready",
-          summary: summarize(records, range, Date.now()),
-          scannedAtMs,
-        }
-      : { status: "loading" };
-    post({ type: "usage", usage });
+    if (!records) {
+      post({ type: "usage", usage: { status: "loading" } });
+      return;
+    }
+    const accounts = attributionAccounts();
+    const options: DashboardAccountOption[] = listAccountFilters(
+      accounts,
+      records,
+      owners,
+    ).map(({ value, names }) => ({
+      value,
+      label:
+        value === ALL_ACCOUNTS
+          ? vscode.l10n.t("All accounts")
+          : value === OTHER_SESSIONS
+            ? vscode.l10n.t("Other sessions")
+            : names.join(" / "),
+    }));
+    // A saved choice whose account is gone shows all accounts instead
+    const filter = options.some((option) => option.value === accountFilter)
+      ? accountFilter
+      : ALL_ACCOUNTS;
+    post({
+      type: "usage",
+      usage: {
+        status: "ready",
+        summary: summarize(
+          filterByAccount(records, owners, accounts, filter),
+          range,
+          Date.now(),
+        ),
+        scannedAtMs,
+        accountOptions: options,
+        accountFilter: filter,
+      },
+    });
   };
 
   /** Reads the logs (only the changed ones) and sends the summary. */
@@ -97,7 +143,7 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
     scanning = true;
     if (!records) postUsage();
     try {
-      records = await scanner.scan();
+      ({ records, owners } = await scanner.scan());
       scannedAtMs = Date.now();
       postUsage();
     } catch (error) {
@@ -129,6 +175,11 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
       case "setRange":
         range = message.range;
         void context.globalState.update(RANGE_KEY, range);
+        postUsage();
+        break;
+      case "setAccountFilter":
+        accountFilter = message.filter;
+        void context.globalState.update(ACCOUNT_KEY, accountFilter);
         postUsage();
         break;
       case "switchAccount":
@@ -209,7 +260,10 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
       panel = createPanel();
     },
     update: () => {
-      if (panel) postAccounts();
+      if (!panel) return;
+      postAccounts();
+      // The accounts decide the choices of the account filter
+      if (records) postUsage();
     },
     dispose: () => panel?.dispose(),
   };

@@ -67,6 +67,8 @@ const accountSchema = z.object({
   number: z.number(),
   email: z.string(),
   organizationName: lenient(z.string()),
+  /** The organization of the login. The Claude Code logs name it per session. */
+  organizationUuid: lenient(z.string()),
   active: z.boolean(),
   alias: lenient(z.string()),
   disabled: lenient(z.boolean()),

@@ -282,3 +282,32 @@ describe("colors and extra details", () => {
     expect(plain(render(withList(list)))).toContain("Plan expired.");
   });
 });
+
+describe("estimated cost", () => {
+  const costs = {
+    total: { today: 1.5, week: 12, month: 40 },
+    byAccount: new Map([[1, { today: 1, week: 8, month: 30 }]]),
+  };
+  const renderWith = (list: CswapList): string => {
+    const nowMs = fetchedAtMs + 60_000;
+    const tooltip = buildTooltip(
+      withList(list),
+      { nowMs, polledAtMs: nowMs, staleAfterMs: 30 * 60_000 },
+      undefined,
+      costs,
+    );
+    return plain((tooltip as unknown as { value: string }).value);
+  };
+
+  it("shows the cost of an account and of all accounts", () => {
+    const text = renderWith(loadList("list-ok.json"));
+    expect(text).toContain("today $1.00");
+    expect(text).toContain("30 days $30.00");
+    expect(text).toContain("7 days $12.00");
+  });
+
+  it("shows nothing before the logs are read", () => {
+    const text = plain(render(withList(loadList("list-ok.json"))));
+    expect(text).not.toContain("today $");
+  });
+});

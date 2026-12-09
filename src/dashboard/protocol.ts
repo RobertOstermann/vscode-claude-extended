@@ -61,11 +61,21 @@ export type DashboardAccounts = {
   thresholds: { warning: number; critical: number };
 };
 
+/** One choice of the account filter. */
+export type DashboardAccountOption = { value: string; label: string };
+
 /** The usage from the logs, as the dashboard receives it. */
 export type DashboardUsage =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; summary: UsageSummary; scannedAtMs: number };
+  | {
+      status: "ready";
+      summary: UsageSummary;
+      scannedAtMs: number;
+      /** What the account filter offers, and which choice the summary is for. */
+      accountOptions: DashboardAccountOption[];
+      accountFilter: string;
+    };
 
 /** Texts of the dashboard, translated by the extension. `{0}` marks a value. */
 export type DashboardLabels = Record<string, string>;
@@ -86,6 +96,7 @@ export type WebviewMessage =
   | { type: "ready" }
   | { type: "refresh" }
   | { type: "setRange"; range: UsageRange }
+  | { type: "setAccountFilter"; filter: string }
   | { type: "switchAccount"; number: number }
   | { type: "signIn"; number: number }
   | { type: "addAccount" }
@@ -107,6 +118,8 @@ export const isWebviewMessage = (value: unknown): value is WebviewMessage => {
       return true;
     case "setRange":
       return USAGE_RANGES.includes(message.range as UsageRange);
+    case "setAccountFilter":
+      return typeof message.filter === "string";
     case "switchAccount":
     case "signIn":
       return typeof message.number === "number";

@@ -57,7 +57,7 @@ describe("createUsageScanner", () => {
     await writeFile(file("b.jsonl"), request("3", 30, "s2"));
     await writeFile(file("notes.txt"), request("4", 40));
     const scanner = createUsageScanner({ getDirectory: () => directory });
-    const records = await scanner.scan();
+    const { records } = await scanner.scan();
     expect(records.map((r) => r.tokens.output).sort()).toEqual([10, 20, 30]);
   });
 
@@ -78,16 +78,34 @@ describe("createUsageScanner", () => {
       request("2", 20),
     );
     const scanner = createUsageScanner({ getDirectory: () => directory });
-    expect((await scanner.scan()).map((r) => r.tokens.output).sort()).toEqual([
-      10, 20,
-    ]);
+    expect(
+      (await scanner.scan()).records.map((r) => r.tokens.output).sort(),
+    ).toEqual([10, 20]);
+  });
+
+  it("reads who each session ran as", async () => {
+    const owner = JSON.stringify({
+      type: "session-owner",
+      accountUuid: "acc-1",
+      organizationUuid: "org-1",
+      sessionId: "s1",
+    });
+    await writeFile(file("a.jsonl"), [owner, request("1", 10)].join("\n"));
+    const scanner = createUsageScanner({ getDirectory: () => directory });
+    const { records, owners } = await scanner.scan();
+    expect(records).toHaveLength(1);
+    expect(owners.get("s1")).toEqual({
+      sessionId: "s1",
+      accountUuid: "acc-1",
+      organizationUuid: "org-1",
+    });
   });
 
   it("counts a request that is in two logs once", async () => {
     await writeFile(file("a.jsonl"), request("1", 10));
     await writeFile(file("b.jsonl"), request("1", 10));
     const scanner = createUsageScanner({ getDirectory: () => directory });
-    expect(await scanner.scan()).toHaveLength(1);
+    expect((await scanner.scan()).records).toHaveLength(1);
   });
 
   it("reads only the files that changed", async () => {
@@ -103,7 +121,7 @@ describe("createUsageScanner", () => {
 
     await writeFile(file("a.jsonl"), `${request("1", 10)}\n${request("2", 5)}`);
     await utimes(file("a.jsonl"), new Date(), new Date(Date.now() + 5000));
-    expect(await scanner.scan()).toHaveLength(2);
+    expect((await scanner.scan()).records).toHaveLength(2);
     expect(messages[2]).toContain("Read 1 of 1");
   });
 
@@ -112,13 +130,13 @@ describe("createUsageScanner", () => {
     const scanner = createUsageScanner({ getDirectory: () => directory });
     await scanner.scan();
     await rm(file("a.jsonl"));
-    expect(await scanner.scan()).toHaveLength(0);
+    expect((await scanner.scan()).records).toHaveLength(0);
   });
 
   it("finds nothing when the folder does not exist", async () => {
     const scanner = createUsageScanner({
       getDirectory: () => join(directory, "missing"),
     });
-    expect(await scanner.scan()).toEqual([]);
+    expect((await scanner.scan()).records).toEqual([]);
   });
 });

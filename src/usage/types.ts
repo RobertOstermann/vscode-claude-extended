@@ -22,6 +22,13 @@ export type UsageRecord = {
   tokens: TokenCounts;
 };
 
+/** Who a session ran as, from the `session-owner` entry Claude Code writes. */
+export type SessionOwner = {
+  sessionId: string;
+  accountUuid: string;
+  organizationUuid: string;
+};
+
 /** What the usage of a group of requests adds up to. */
 export type UsageTotals = TokenCounts & {
   requests: number;

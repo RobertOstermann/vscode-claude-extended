@@ -16,10 +16,16 @@ import {
 } from "@/cswap/accounts";
 import type { CswapAccount } from "@/cswap/types";
 import { describeCswapFailure } from "@/status/describeError";
-import { formatClock, formatDuration, parseTime } from "@/status/format";
+import {
+  formatClock,
+  formatCost,
+  formatDuration,
+  parseTime,
+} from "@/status/format";
 import type { PollerState } from "@/status/poller";
 import type { ReadContext, WindowReading } from "@/status/reading";
 import { readAccount } from "@/status/reading";
+import type { CostPeriods, CostSummary } from "@/usage/costs";
 
 /** Commands the tooltip links to. They must be allowed in `isTrusted`. */
 const TRUSTED_COMMANDS = [
@@ -152,6 +158,23 @@ const windowLines = (
   return lines;
 };
 
+/**
+ * One dimmed line, for example `Cost today $1.20 · 7 days $8.00 · 30 days
+ * $31.00`.
+ */
+const costLine = (
+  label: string,
+  periods: CostPeriods,
+  locale: string,
+): string => {
+  const parts = [
+    vscode.l10n.t("today {0}", formatCost(periods.today, locale)),
+    vscode.l10n.t("7 days {0}", formatCost(periods.week, locale)),
+    vscode.l10n.t("30 days {0}", formatCost(periods.month, locale)),
+  ];
+  return `**${label}**  ${dim(parts.join("  ·  "))}`;
+};
+
 /** Why an account has no usage to show, in words. */
 const explainStatus = (
   account: CswapAccount,
@@ -201,6 +224,7 @@ const accountBlock = (
   context: ReadContext,
   locale: string,
   thresholds: TooltipThresholds,
+  costs: CostPeriods | undefined,
 ): string[] => {
   const reading = readAccount(account, context);
   const organization = getOrganizationName(account);
@@ -255,6 +279,9 @@ const accountBlock = (
         )}`,
       );
     }
+  }
+  if (costs) {
+    lines.push(costLine(vscode.l10n.t("Cost"), costs, locale));
   }
   // cswap cannot read the usage of an account that is not active.
   const onlyWhenActive =
@@ -322,6 +349,7 @@ export const buildTooltip = (
   state: PollerState,
   context: ReadContext,
   thresholds: TooltipThresholds = DEFAULT_THRESHOLDS,
+  costs?: CostSummary,
 ): vscode.MarkdownString => {
   const locale = vscode.env.language;
   const md = new vscode.MarkdownString(undefined, true);
@@ -340,7 +368,22 @@ export const buildTooltip = (
     );
     for (const account of ordered) {
       sections.push(
-        accountBlock(account, context, locale, thresholds).join("  \n"),
+        accountBlock(
+          account,
+          context,
+          locale,
+          thresholds,
+          costs?.byAccount.get(account.number),
+        ).join("  \n"),
+      );
+    }
+    // The total is shown when the accounts do not each have their own cost
+    if (
+      costs &&
+      (state.list.accounts.length > 1 || costs.byAccount.size === 0)
+    ) {
+      sections.push(
+        costLine(vscode.l10n.t("Cost, all accounts"), costs.total, locale),
       );
     }
   } else if (state.phase === "loading") {

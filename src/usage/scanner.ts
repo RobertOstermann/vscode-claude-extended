@@ -4,8 +4,8 @@ import { homedir } from "os";
 import { join } from "path";
 import { createInterface } from "readline";
 
-import { dedupeRecords, parseLogLine } from "@/usage/parse";
-import type { UsageRecord } from "@/usage/types";
+import { dedupeRecords, parseLogLine, parseSessionOwner } from "@/usage/parse";
+import type { SessionOwner, UsageRecord } from "@/usage/types";
 
 /**
  * Reads the usage that Claude Code logs on this computer, in
@@ -28,7 +28,17 @@ export const resolveClaudeDirectory = (
   return env.CLAUDE_CONFIG_DIR?.trim() || join(home, ".claude");
 };
 
-type CachedFile = { mtimeMs: number; size: number; records: UsageRecord[] };
+type FileContents = { records: UsageRecord[]; owners: SessionOwner[] };
+
+type CachedFile = FileContents & { mtimeMs: number; size: number };
+
+/** What a scan found. */
+export type ScanResult = {
+  /** All requests without duplicates, across every log. */
+  records: UsageRecord[];
+  /** Who each session ran as, by session id. */
+  owners: Map<string, SessionOwner>;
+};
 
 /** How many files are read at the same time. */
 const CONCURRENCY = 8;
@@ -74,26 +84,31 @@ const listLogFiles = async (
   return perProject.flat();
 };
 
-const readRecords = async (
+const readFile = async (
   path: string,
   project: string,
-): Promise<UsageRecord[]> => {
+): Promise<FileContents> => {
   const records: UsageRecord[] = [];
+  const owners: SessionOwner[] = [];
   const lines = createInterface({
     input: createReadStream(path, { encoding: "utf8" }),
     crlfDelay: Infinity,
   });
   for await (const line of lines) {
     const record = parseLogLine(line, project);
-    if (record) records.push(record);
+    if (record) {
+      records.push(record);
+      continue;
+    }
+    const owner = parseSessionOwner(line);
+    if (owner) owners.push(owner);
   }
-  return dedupeRecords(records);
+  return { records: dedupeRecords(records), owners };
 };
 
 /** Reads the logs, and only reads again the files that changed. */
 export type UsageScanner = {
-  /** All requests without duplicates, across every log. */
-  scan: () => Promise<UsageRecord[]>;
+  scan: () => Promise<ScanResult>;
   /** Forgets what was read, so the next scan reads everything again. */
   reset: () => void;
 };
@@ -103,9 +118,9 @@ export const createUsageScanner = (options: {
   log?: (message: string) => void;
 }): UsageScanner => {
   const cache = new Map<string, CachedFile>();
-  let running: Promise<UsageRecord[]> | undefined;
+  let running: Promise<ScanResult> | undefined;
 
-  const run = async (): Promise<UsageRecord[]> => {
+  const run = async (): Promise<ScanResult> => {
     const startedAt = Date.now();
     const files = await listLogFiles(join(options.getDirectory(), "projects"));
     const seen = new Set<string>();
@@ -128,7 +143,7 @@ export const createUsageScanner = (options: {
           cache.set(file.path, {
             mtimeMs: info.mtimeMs,
             size: info.size,
-            records: await readRecords(file.path, file.project),
+            ...(await readFile(file.path, file.project)),
           });
           readCount += 1;
         } catch (error) {
@@ -146,10 +161,15 @@ export const createUsageScanner = (options: {
     const records = dedupeRecords(
       [...cache.values()].flatMap((file) => file.records),
     );
+    const owners = new Map(
+      [...cache.values()]
+        .flatMap((file) => file.owners)
+        .map((owner) => [owner.sessionId, owner]),
+    );
     options.log?.(
       `Read ${readCount} of ${files.length} usage logs in ${Date.now() - startedAt} ms (${records.length} requests).`,
     );
-    return records;
+    return { records, owners };
   };
 
   return {

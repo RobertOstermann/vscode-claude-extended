@@ -70,6 +70,13 @@ export const App = () => {
             postMessage({ type: "setRange", range: next });
           }}
           onRefresh={() => postMessage({ type: "refresh" })}
+          accountOptions={
+            usage.status === "ready" ? usage.accountOptions : undefined
+          }
+          accountFilter={usage.status === "ready" ? usage.accountFilter : "all"}
+          onAccountFilterChange={(filter) =>
+            postMessage({ type: "setAccountFilter", filter })
+          }
         />
         {accounts && <AccountsSection data={accounts} />}
         <UsageSection usage={usage} />

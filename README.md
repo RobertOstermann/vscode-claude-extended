@@ -41,14 +41,14 @@ The status bar shows the usage of the active account:
 
 ### Every account on hover
 
-Hover over the item to see every account with its plan, usage, reset times, and how the week is going. The tooltip has links to **Dashboard**, **Refresh**, and **Switch**. Clicking the item opens the dashboard.
+Hover over the item to see every account with its plan, usage, reset times, how the week is going, and its estimated cost for today, 7 days, and 30 days (from your local logs, see below; accounts in the same organization share one cost, so it is shown once for all accounts). The tooltip has links to **Dashboard**, **Refresh**, and **Switch**. Clicking the item opens the dashboard.
 
 ### Usage dashboard
 
 Click the status bar item (or run **Claude Code Extended: Open Usage Dashboard**) to open the dashboard. It follows your theme and has:
 
 - Every account as a card, with its Session and Weekly limits, a marker for where you would be at an even pace, reset times, and a warning when a limit will run out early. Inactive accounts have a **Switch** button.
-- Estimated cost, tokens, requests, and sessions for 7 days, 30 days, 90 days, or all time.
+- Estimated cost, tokens, requests, and sessions for 7 days, 30 days, 90 days, or all time, for all accounts together or for one account. The account picker appears when you have more than one. Claude Code logs record the organization of each session, so accounts in the same organization share one choice, and sessions without a known owner (or from a removed account) appear under **Other sessions**.
 - A daily cost chart split by model, the cost by model, and a breakdown of input, output, and cache tokens.
 - Tabs with every model, every project, and your most expensive sessions. Click a column heading to sort it, use the pages for long lists, and use the search box to find a model, project, or session. The search is fuzzy, so a typo still finds it.
 

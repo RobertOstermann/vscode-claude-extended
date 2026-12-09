@@ -1,4 +1,4 @@
-import type { TokenCounts, UsageRecord } from "@/usage/types";
+import type { SessionOwner, TokenCounts, UsageRecord } from "@/usage/types";
 
 /** Pure parsing of Claude Code log lines. This does not import `vscode`. */
 
@@ -79,6 +79,30 @@ export const parseLogLine = (
         : fallbackProject,
     tokens,
   };
+};
+
+/**
+ * Reads a `session-owner` line: which account and organization a session ran
+ * as. Returns undefined for every other line.
+ */
+export const parseSessionOwner = (line: string): SessionOwner | undefined => {
+  if (!line.includes('"session-owner"')) return undefined;
+  let entry: unknown;
+  try {
+    entry = JSON.parse(line);
+  } catch {
+    return undefined;
+  }
+  if (!isObject(entry) || entry.type !== "session-owner") return undefined;
+  const { sessionId, accountUuid, organizationUuid } = entry;
+  if (
+    typeof sessionId !== "string" ||
+    typeof accountUuid !== "string" ||
+    typeof organizationUuid !== "string"
+  ) {
+    return undefined;
+  }
+  return { sessionId, accountUuid, organizationUuid };
 };
 
 /**

@@ -9,6 +9,7 @@ import {
   readActiveAccount,
 } from "@/status/reading";
 import { buildTooltip } from "@/status/tooltip";
+import type { CostSummary } from "@/usage/costs";
 
 /** How often the item is redrawn, so ages and countdowns keep moving. */
 const REDRAW_INTERVAL_MS = 60_000;
@@ -17,6 +18,8 @@ const REDRAW_INTERVAL_MS = 60_000;
 export type StatusBar = {
   /** Draws the item for a new state. */
   update: (state: PollerState) => void;
+  /** Sets the estimated costs for the tooltip, and draws the item again. */
+  setCosts: (costs: CostSummary | undefined) => void;
   /** Draws the item again, for example after a setting changed. */
   redraw: () => void;
   dispose: () => void;
@@ -76,6 +79,8 @@ export const createStatusBar = (): StatusBar => {
     refreshing: false,
   };
 
+  let costs: CostSummary | undefined;
+
   const draw = (): void => {
     ensureItem();
     const state = lastState;
@@ -86,10 +91,15 @@ export const createStatusBar = (): StatusBar => {
       staleAfterMs: config.staleAfterMs(),
     };
 
-    item.tooltip = buildTooltip(state, context, {
-      warning: config.warningThreshold(),
-      critical: config.criticalThreshold(),
-    });
+    item.tooltip = buildTooltip(
+      state,
+      context,
+      {
+        warning: config.warningThreshold(),
+        critical: config.criticalThreshold(),
+      },
+      costs,
+    );
     item.backgroundColor = undefined;
 
     const active = state.list && readActiveAccount(state.list, context);
@@ -144,6 +154,10 @@ export const createStatusBar = (): StatusBar => {
   return {
     update: (state) => {
       lastState = state;
+      draw();
+    },
+    setCosts: (next) => {
+      costs = next;
       draw();
     },
     redraw: draw,

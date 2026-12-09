@@ -18,9 +18,11 @@ import { createCswapClient } from "@/cswap/client";
 import { SUPPORTED_SCHEMA_VERSION } from "@/cswap/types";
 import { createDashboard } from "@/dashboard/panel";
 import { output } from "@/output";
+import type { PollerState } from "@/status/poller";
 import { createPoller } from "@/status/poller";
 import { createStatusBar } from "@/status/statusBar";
 import { applyClaudeUsage, readClaudeUsageCache } from "@/usage/claudeCache";
+import { summarizeCosts } from "@/usage/costs";
 import { createUsageScanner, resolveClaudeDirectory } from "@/usage/scanner";
 
 /** Called by VS Code when the extension activates. */
@@ -46,6 +48,7 @@ export function activate(context: vscode.ExtensionContext): void {
     onChange: (state) => {
       statusBar.update(state);
       dashboard.update();
+      void refreshCosts(state);
       installCswap.offerWhenMissing(state);
       const version = state.list?.schemaVersion;
       if (
@@ -74,13 +77,37 @@ export function activate(context: vscode.ExtensionContext): void {
     log: output.info,
   });
 
+  const scanner = createUsageScanner({
+    getDirectory: () => resolveClaudeDirectory(config.claudeDirectory()),
+    log: output.info,
+  });
+
+  // The tooltip shows estimated costs from the logs. Only changed logs are read.
+  const refreshCosts = async (state: PollerState): Promise<void> => {
+    try {
+      const { records, owners } = await scanner.scan();
+      statusBar.setCosts(
+        summarizeCosts(
+          records,
+          owners,
+          (state.list?.accounts ?? []).map((account) => ({
+            number: account.number,
+            organizationUuid: account.organizationUuid ?? undefined,
+          })),
+          Date.now(),
+        ),
+      );
+    } catch (error) {
+      output.info(
+        `Could not read the usage logs: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  };
+
   const dashboard = createDashboard({
     context,
     poller,
-    scanner: createUsageScanner({
-      getDirectory: () => resolveClaudeDirectory(config.claudeDirectory()),
-      log: output.info,
-    }),
+    scanner,
     log: output.info,
   });
 
