@@ -10,8 +10,8 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@webview/components/ui/ToggleGroup";
-import { cn } from "@webview/lib/cn";
 import { useI18n } from "@webview/lib/I18n";
+import { cn } from "cn";
 import { RefreshCw } from "lucide-react";
 
 import type { LabelKey } from "@/dashboard/labelKeys";

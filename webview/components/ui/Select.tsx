@@ -1,5 +1,5 @@
 import { Select as BaseSelect } from "@base-ui/react/select";
-import { cn } from "@webview/lib/cn";
+import { cn } from "cn";
 import { Check, ChevronDown } from "lucide-react";
 
 export const Select = BaseSelect.Root;

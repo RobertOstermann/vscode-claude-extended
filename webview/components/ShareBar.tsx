@@ -1,4 +1,4 @@
-import { cn } from "@webview/lib/cn";
+import { cn } from "cn";
 
 /** A thin bar filled to a percent, in a color, such as a share of the cost. */
 export const ShareBar = ({

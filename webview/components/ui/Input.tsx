@@ -1,5 +1,5 @@
 import { Input as BaseInput } from "@base-ui/react/input";
-import { cn } from "@webview/lib/cn";
+import { cn } from "cn";
 import type { ComponentProps } from "react";
 
 export const Input = ({

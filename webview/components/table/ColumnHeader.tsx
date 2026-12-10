@@ -7,9 +7,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@webview/components/ui/DropdownMenu";
-import { cn } from "@webview/lib/cn";
 import type { DataTableFeatures } from "@webview/lib/dataTable";
 import { useI18n } from "@webview/lib/I18n";
+import { cn } from "cn";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 
 type Props<TData extends RowData, TValue> = {

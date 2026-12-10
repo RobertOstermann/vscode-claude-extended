@@ -9,10 +9,10 @@ import {
 } from "@webview/components/ui/Card";
 import { Progress } from "@webview/components/ui/Progress";
 import { Skeleton } from "@webview/components/ui/Skeleton";
-import { cn } from "@webview/lib/cn";
 import { formatCost, usageTone } from "@webview/lib/format";
 import { useI18n } from "@webview/lib/I18n";
 import { postMessage } from "@webview/lib/vscode";
+import { cn } from "cn";
 import {
   ArrowLeftRight,
   CircleAlert,

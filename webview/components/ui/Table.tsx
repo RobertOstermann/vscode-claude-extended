@@ -1,4 +1,4 @@
-import { cn } from "@webview/lib/cn";
+import { cn } from "cn";
 import type { ComponentProps } from "react";
 
 export const Table = ({ className, ...props }: ComponentProps<"table">) => (

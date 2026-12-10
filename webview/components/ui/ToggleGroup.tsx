@@ -1,6 +1,6 @@
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup as BaseToggleGroup } from "@base-ui/react/toggle-group";
-import { cn } from "@webview/lib/cn";
+import { cn } from "cn";
 import type { ComponentProps } from "react";
 
 export const ToggleGroup = ({

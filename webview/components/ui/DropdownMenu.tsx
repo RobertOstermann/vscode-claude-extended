@@ -1,5 +1,5 @@
 import { Menu } from "@base-ui/react/menu";
-import { cn } from "@webview/lib/cn";
+import { cn } from "cn";
 
 export const DropdownMenu = Menu.Root;
 export const DropdownMenuTrigger = Menu.Trigger;

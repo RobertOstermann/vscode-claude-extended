@@ -1,5 +1,5 @@
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
-import { cn } from "@webview/lib/cn";
+import { cn } from "cn";
 import type { ComponentProps } from "react";
 
 export const Tabs = BaseTabs.Root;

@@ -1,5 +1,5 @@
 import { Progress as BaseProgress } from "@base-ui/react/progress";
-import { cn } from "@webview/lib/cn";
+import { cn } from "cn";
 
 export type Tone = "success" | "warning" | "destructive" | "muted";
 
