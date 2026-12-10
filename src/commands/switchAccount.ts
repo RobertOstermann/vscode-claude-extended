@@ -13,7 +13,7 @@ import type { CswapClient } from "@/cswap/client";
 import type { CswapAccount } from "@/cswap/types";
 import { describeError } from "@/messages/describeError";
 import type { Poller } from "@/status/poller";
-import { formatWindows, readAccount } from "@/status/reading";
+import { formatWindows, hasKnownWindow, readAccount } from "@/status/reading";
 
 type Dependencies = {
   client: CswapClient;
@@ -28,18 +28,6 @@ type Dependencies = {
 type AccountItem = vscode.QuickPickItem & { account: CswapAccount };
 type AddItem = vscode.QuickPickItem & { account?: undefined };
 
-/**
- * What switching does, in words. cswap says no restart is needed: Claude Code
- * picks the new login up by itself. On macOS the login is in the Keychain,
- * which Claude Code caches for about 30 seconds.
- */
-const describeSwitchEffect = (): string =>
-  process.platform === "darwin"
-    ? vscode.l10n.t(
-        "Claude Code picks it up within about 30 seconds. Reopen its tab to apply it now.",
-      )
-    : vscode.l10n.t("Claude Code uses it from your next message.");
-
 /** Asks which account to switch to, or to add one. Undefined means cancelled. */
 const pickAccount = async (
   accounts: CswapAccount[],
@@ -52,10 +40,9 @@ const pickAccount = async (
       account,
       label: `${getAccountIcon(account)} ${getAccountName(account)}`,
       description: getAccountDetails(account).join(" · "),
-      detail:
-        reading.source === "none"
-          ? vscode.l10n.t("Usage unavailable")
-          : formatWindows(reading, true),
+      detail: !hasKnownWindow(reading, true)
+        ? vscode.l10n.t("Usage unavailable")
+        : formatWindows(reading, true),
     };
   });
   const addItem: AddItem = {
@@ -90,12 +77,13 @@ export const createSwitchAccountCommand = (
   deps: Dependencies,
 ): SwitchAccountCommand => {
   const run = async (target?: unknown): Promise<void> => {
-    const list = deps.poller.getState().list;
+    const { list, error } = deps.poller.getState();
+    // Without cswap, a list only has Claude Code's own account
+    if (error?.kind === "not-installed") {
+      await deps.installCswap();
+      return;
+    }
     if (!list) {
-      if (deps.poller.getState().error?.kind === "not-installed") {
-        await deps.installCswap();
-        return;
-      }
       // Nothing to choose from yet: refresh, which also explains what is wrong
       await deps.poller.refresh({ manual: true });
       return;
@@ -123,7 +111,7 @@ export const createSwitchAccountCommand = (
       );
       deps.log(`Switched to account ${account.number}.`);
       vscode.window.setStatusBarMessage(
-        `${vscode.l10n.t("Switched to {0}.", name)} ${describeSwitchEffect()}`,
+        vscode.l10n.t("Switched to {0}.", name),
         8000,
       );
     } catch (error) {

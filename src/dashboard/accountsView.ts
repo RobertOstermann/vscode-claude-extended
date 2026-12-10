@@ -4,6 +4,7 @@ import {
   getAccountName,
   getExpiringLoginMs,
   getOrganizationName,
+  isEnterprise,
   sortAccounts,
 } from "@/cswap/accounts";
 import type { CswapAccount } from "@/cswap/types";
@@ -23,6 +24,7 @@ import type { PollerState } from "@/status/poller";
 import type { ReadContext, WindowReading } from "@/status/reading";
 import { readAccount } from "@/status/reading";
 import type { UsageThresholds } from "@/status/thresholds";
+import type { CostPeriods, CostSummary } from "@/usage/costs";
 
 /** Turns what cswap reported into plain data for the dashboard. */
 
@@ -67,10 +69,12 @@ const toAccount = (
   account: CswapAccount,
   context: ReadContext,
   locale: string,
+  cost: CostPeriods | undefined,
 ): DashboardAccount => {
   const reading = readAccount(account, context);
+  const enterprise = isEnterprise(account);
   const windows: DashboardWindow[] =
-    reading.source === "none"
+    reading.source === "none" || enterprise
       ? []
       : [
           toWindow("session", vscode.l10n.t("Session"), reading.fiveHour),
@@ -79,7 +83,7 @@ const toAccount = (
             toWindow("scoped", name, window),
           ),
         ];
-  const hasReading = reading.source !== "none";
+  const hasReading = reading.source !== "none" && !enterprise;
   return {
     number: account.number,
     name: getAccountName(account),
@@ -88,11 +92,17 @@ const toAccount = (
     active: account.active,
     disabled: account.disabled === true,
     windows,
+    enterprise,
+    cost: enterprise ? cost : undefined,
     updatedAtMs: hasReading ? reading.fetchedAtMs : undefined,
     staleSinceMs: hasReading && reading.stale ? reading.fetchedAtMs : undefined,
     loginExpiresAtMs: getExpiringLoginMs(account, context.nowMs),
     planExpired: account.plan?.expired === true,
-    notice: toNotice(account, context.nowMs, locale),
+    // Enterprise has no limits, so a missing usage is not worth a notice
+    notice:
+      enterprise && account.usageStatus !== "relogin_required"
+        ? undefined
+        : toNotice(account, context.nowMs, locale),
   };
 };
 
@@ -106,12 +116,22 @@ export const buildAccounts = (
   context: ReadContext,
   thresholds: UsageThresholds,
   locale: string = vscode.env.language,
+  costs?: CostSummary,
 ): DashboardAccounts => {
   const ordered = state.list ? sortAccounts(state.list.accounts) : [];
   return {
     loading: state.phase === "loading",
     refreshing: state.refreshing,
-    accounts: ordered.map((account) => toAccount(account, context, locale)),
+    accounts: ordered.map((account) =>
+      toAccount(
+        account,
+        context,
+        locale,
+        // With one account, every request is its own
+        costs?.byAccount.get(account.number) ??
+          (ordered.length === 1 ? costs?.total : undefined),
+      ),
+    ),
     problem: toProblem(state),
     polledAtMs: state.polledAtMs,
     thresholds,

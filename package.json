@@ -1,7 +1,7 @@
 {
   "name": "claude-extended",
   "displayName": "%displayName%",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "%description%",
   "categories": [
     "Other"
@@ -55,7 +55,13 @@
       {
         "command": "claude-extended.openDashboard",
         "category": "%command.category%",
-        "title": "%command.openDashboard.title%"
+        "title": "%command.openDashboard.title%",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "claude-extended.showDashboardPanel",
+        "category": "%command.category%",
+        "title": "%command.showDashboardPanel.title%"
       },
       {
         "command": "claude-extended.switchAccount",
@@ -101,6 +107,17 @@
           "type": "string",
           "default": "",
           "markdownDescription": "%config.claudeDirectory%",
+          "scope": "machine"
+        },
+        "claude-extended.refreshWithClaude": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "%config.refreshWithClaude%"
+        },
+        "claude-extended.claudeExecutablePath": {
+          "type": "string",
+          "default": "claude",
+          "markdownDescription": "%config.claudeExecutablePath%",
           "scope": "machine"
         },
         "claude-extended.pollIntervalSeconds": {
@@ -162,10 +179,37 @@
       }
     },
     "menus": {
+      "view/title": [
+        {
+          "command": "claude-extended.openDashboard",
+          "when": "view == claude-extended.dashboardView",
+          "group": "navigation"
+        }
+      ],
       "commandPalette": [
         {
           "command": "claude-extended.signInAgain",
           "when": "false"
+        }
+      ]
+    },
+    "views": {
+      "claude-extended-panel": [
+        {
+          "type": "webview",
+          "id": "claude-extended.dashboardView",
+          "name": "%views.dashboard.name%",
+          "icon": "images/panel.svg",
+          "visibility": "hidden"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "claude-extended-panel",
+          "title": "%views.container.title%",
+          "icon": "images/panel.svg"
         }
       ]
     }

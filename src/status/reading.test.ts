@@ -5,6 +5,7 @@ import type { CswapList } from "@/cswap/types";
 import {
   formatWindows,
   getUsageLevel,
+  hasKnownWindow,
   readAccount,
   readActiveAccount,
   STALE_MARKER_MS,
@@ -119,7 +120,7 @@ describe("formatWindows", () => {
   });
 
   it("shows -- for unknown numbers", () => {
-    expect(formatWindows(active(list, 31).reading, true)).toBe("-- · --");
+    expect(formatWindows(active(list, 31).reading, true)).toBe("– · –");
   });
 });
 
@@ -164,5 +165,17 @@ describe("getUsageLevel", () => {
     const list = loadList("list-ok.json");
     const reading = active(list, 31).reading;
     expect(getUsageLevel(reading, true, thresholds)).toBe("normal");
+  });
+});
+
+describe("hasKnownWindow", () => {
+  const list = loadList("list-ok.json");
+
+  it("is false when no number is known", () => {
+    expect(hasKnownWindow(active(list, 31).reading, true)).toBe(false);
+  });
+
+  it("is true when a number is known", () => {
+    expect(hasKnownWindow(active(list, 1).reading, true)).toBe(true);
   });
 });

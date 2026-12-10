@@ -6,7 +6,7 @@
 
 See your Claude Code usage in the VS Code status bar, and switch between your Claude accounts without leaving the editor.
 
-It is a small add-on for [claude-swap](https://github.com/realiti4/claude-swap) (`cswap`). **It needs claude-swap to work.** The extension only shows what `cswap` reports and runs `cswap` commands. It never talks to the Anthropic API itself, and it never sees your tokens.
+It is a small add-on for [claude-swap](https://github.com/realiti4/claude-swap) (`cswap`). **It needs claude-swap to work with more than one account.** The extension shows what `cswap` reports and runs `cswap` commands. If `cswap` fails, it still shows the signed-in account's usage from Claude Code's own files, when Claude Code has a recent reading. It never talks to the Anthropic API itself, and it never sees your tokens.
 
 > **Unofficial.** This extension is not made by or affiliated with Anthropic or the author of claude-swap. "Claude" is a trademark of Anthropic.
 
@@ -70,7 +70,7 @@ If `cswap` is not found, the status bar says so, and the extension offers to ins
 
 ### Rate limits
 
-Anthropic rate limits the usage lookups. The extension does not make them worse: it only asks `cswap` (every 2 minutes by default), and `cswap` caches and backs off by itself. While it is limited, you see the last known numbers marked as stale, and the tooltip says when it will try again. There are no popups and no error colors for this.
+Anthropic rate limits the usage lookups. The extension asks `cswap` (every 2 minutes by default), and `cswap` caches and backs off by itself. When the reading of the signed-in account is more than 10 minutes old, it also runs `claude -p /usage`, at most once every 10 minutes, so Claude Code reads the usage again. This calls no model. Turn it off with `claude-extended.refreshWithClaude`. While it is limited, you see the last known numbers marked as stale, and the tooltip says when it will try again. There are no popups and no error colors for this.
 
 ## Commands
 
@@ -87,23 +87,25 @@ Open the Command Palette and type **Claude Code Extended**.
 
 ## Settings
 
-| Setting                               | Default | Description                                                                                                              |
-| ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `claude-extended.executablePath`      | `cswap` | Path to `cswap`, if it is not on your `PATH`. Can only be set in your user settings.                                     |
-| `claude-extended.claudeDirectory`     | empty   | Folder with your Claude Code data, for the dashboard. Empty uses `CLAUDE_CONFIG_DIR` or `~/.claude`. User settings only. |
-| `claude-extended.pollIntervalSeconds` | `120`   | How often to ask cswap for usage. Minimum 60.                                                                            |
-| `claude-extended.showWeekly`          | `true`  | Show the 7 day usage next to the 5 hour usage.                                                                           |
-| `claude-extended.statusBarAlignment`  | `right` | Which side of the status bar the item is on (`right` or `left`).                                                         |
-| `claude-extended.statusBarPriority`   | `100`   | Where the item is on its side. A higher number is further to the left.                                                   |
-| `claude-extended.staleAfterMinutes`   | `30`    | How long to show the last known numbers when usage cannot be refreshed. After that: `--`.                                |
-| `claude-extended.highlightUsage`      | `false` | Color the status bar background when usage is high.                                                                      |
-| `claude-extended.warningThreshold`    | `70`    | Percent from which the status bar gets the warning color (needs `highlightUsage`).                                       |
-| `claude-extended.criticalThreshold`   | `85`    | Percent from which the status bar gets the error color (needs `highlightUsage`).                                         |
+| Setting                                | Default  | Description                                                                                                              |
+| -------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `claude-extended.executablePath`       | `cswap`  | Path to `cswap`, if it is not on your `PATH`. Can only be set in your user settings.                                     |
+| `claude-extended.claudeDirectory`      | empty    | Folder with your Claude Code data, for the dashboard. Empty uses `CLAUDE_CONFIG_DIR` or `~/.claude`. User settings only. |
+| `claude-extended.refreshWithClaude`    | `true`   | Have Claude Code read the usage again when the reading is old.                                                           |
+| `claude-extended.claudeExecutablePath` | `claude` | Path to `claude`, if it is not on your `PATH`. Can only be set in your user settings.                                    |
+| `claude-extended.pollIntervalSeconds`  | `120`    | How often to ask cswap for usage. Minimum 60.                                                                            |
+| `claude-extended.showWeekly`           | `true`   | Show the 7 day usage next to the 5 hour usage.                                                                           |
+| `claude-extended.statusBarAlignment`   | `right`  | Which side of the status bar the item is on (`right` or `left`).                                                         |
+| `claude-extended.statusBarPriority`    | `100`    | Where the item is on its side. A higher number is further to the left.                                                   |
+| `claude-extended.staleAfterMinutes`    | `30`     | How long to show the last known numbers when usage cannot be refreshed. After that: `--`.                                |
+| `claude-extended.highlightUsage`       | `false`  | Color the status bar background when usage is high.                                                                      |
+| `claude-extended.warningThreshold`     | `70`     | Percent from which the status bar gets the warning color (needs `highlightUsage`).                                       |
+| `claude-extended.criticalThreshold`    | `85`     | Percent from which the status bar gets the error color (needs `highlightUsage`).                                         |
 
 ## Notes
 
 - **Remote development.** The extension runs where your workspace runs (for example on an SSH host), and so does the `cswap` it uses. Install cswap there too.
-- **Privacy.** The extension reads only the output of `cswap`. Emails are shown in the tooltip and the picker. The log has command names, timings, and error messages, and no tokens.
+- **Privacy.** The extension reads the output of `cswap`, Claude Code's logs, and the account and usage reading in `~/.claude.json` and `~/.claude/usage-cache.json`. The extension itself sends nothing anywhere; `cswap` and Claude Code contact Anthropic to read your usage. Emails are shown in the tooltip and the picker. The log has command names, timings, and error messages, and no tokens.
 - **Troubleshooting.** Run **Claude Code Extended: Show Output**.
 
 ## Contributing

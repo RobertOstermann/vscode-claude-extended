@@ -58,7 +58,10 @@ export const Header = ({
               if (value !== null) onAccountFilterChange(value);
             }}
           >
-            <SelectTrigger aria-label={t("accountFilter")} className="max-w-64">
+            <SelectTrigger
+              aria-label={t("accountFilter")}
+              className="max-w-full sm:max-w-64"
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

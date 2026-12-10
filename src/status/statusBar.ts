@@ -1,12 +1,15 @@
 import * as vscode from "vscode";
 
 import { COMMAND_OPEN_DASHBOARD } from "@/commands/ids";
+import { formatCost } from "@/common/format";
 import { config } from "@/config";
+import { isEnterprise } from "@/cswap/accounts";
 import type { PollerState } from "@/status/poller";
 import { INITIAL_POLLER_STATE } from "@/status/poller";
 import {
   formatWindows,
   getUsageLevel,
+  hasKnownWindow,
   readActiveAccount,
 } from "@/status/reading";
 import { buildTooltip } from "@/status/tooltip";
@@ -28,8 +31,9 @@ export type StatusBar = {
 };
 
 /**
- * The text is kept short on purpose: `6% · 18%`. The account, plan, and reset
- * times are in the tooltip. No background color unless the user turns on
+ * The text is kept short on purpose: `6% · 18%`, with a dash for a number that
+ * is unknown, and just `Claude` when none is known. The account, plan, and
+ * reset times are in the tooltip. No background color unless the user turns on
  * `highlightUsage`. It sits on the right by default; see `statusBarAlignment`
  * and `statusBarPriority`.
  */
@@ -112,6 +116,17 @@ export const createStatusBar = (): StatusBar => {
     const { account, reading } = active;
     const showWeekly = config.showWeekly();
 
+    if (isEnterprise(account) && account.usageStatus !== "relogin_required") {
+      // No usage limits to show: the cost of today, from the logs
+      const today = (costs?.byAccount.get(account.number) ?? costs?.total)
+        ?.today;
+      item.text =
+        today === undefined
+          ? `$(pulse) ${vscode.l10n.t("Claude")}`
+          : `$(pulse) ${formatCost(today, vscode.env.language)}`;
+      return;
+    }
+
     if (account.usageStatus === "api_key") {
       item.text = `$(pulse) ${vscode.l10n.t("API key")}`;
     } else if (
@@ -119,8 +134,10 @@ export const createStatusBar = (): StatusBar => {
       reading.source === "none"
     ) {
       item.text = `$(key) ${vscode.l10n.t("Re-login needed")}`;
-    } else if (reading.source === "none") {
-      item.text = `$(pulse) ${vscode.l10n.t("Claude")}: --`;
+    } else if (!hasKnownWindow(reading, showWeekly)) {
+      // Nothing to show, and the tooltip says why. No reading at all is normal
+      // for a seat without limits, so only an old reading gets the history icon.
+      item.text = `${reading.source === "none" ? "$(pulse)" : "$(history)"} ${vscode.l10n.t("Claude")}`;
     } else {
       item.text = `$(pulse) ${formatWindows(reading, showWeekly)}`;
     }

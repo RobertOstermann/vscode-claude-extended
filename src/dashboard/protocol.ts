@@ -1,6 +1,7 @@
 import type { CswapErrorKind } from "@/cswap/types";
 import type { LabelKey } from "@/dashboard/labelKeys";
 import type { UsageThresholds } from "@/status/thresholds";
+import type { CostPeriods } from "@/usage/costs";
 import type { UsageRange, UsageSummary } from "@/usage/types";
 
 /**
@@ -40,6 +41,10 @@ export type DashboardAccount = {
   active: boolean;
   disabled: boolean;
   windows: DashboardWindow[];
+  /** Enterprise accounts have no limits, so the cost is shown instead. */
+  enterprise: boolean;
+  /** The estimated cost of an Enterprise account, once the logs are read. */
+  cost: CostPeriods | undefined;
   /** When the numbers were read, if there are numbers. */
   updatedAtMs: number | undefined;
   /** When the reading is from, if it is old. */

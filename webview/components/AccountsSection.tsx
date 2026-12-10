@@ -10,7 +10,7 @@ import {
 import { Progress } from "@webview/components/ui/Progress";
 import { Skeleton } from "@webview/components/ui/Skeleton";
 import { cn } from "@webview/lib/cn";
-import { usageTone } from "@webview/lib/format";
+import { formatCost, usageTone } from "@webview/lib/format";
 import { useI18n } from "@webview/lib/I18n";
 import { postMessage } from "@webview/lib/vscode";
 import {
@@ -111,6 +111,34 @@ const WindowRow = ({
   );
 };
 
+const CostRows = ({ account }: { account: DashboardAccount }) => {
+  const { t, locale } = useI18n();
+  const { cost } = account;
+  return (
+    <div className="space-y-2">
+      <p className="text-[11px] text-muted-foreground">{t("noLimitsNote")}</p>
+      {cost && (
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.5rem),1fr))] gap-2">
+          {(
+            [
+              ["costToday", cost.today],
+              ["cost7Days", cost.week],
+              ["cost30Days", cost.month],
+            ] as const
+          ).map(([key, value]) => (
+            <div key={key}>
+              <dt className="text-[11px] text-muted-foreground">{t(key)}</dt>
+              <dd className="text-sm font-semibold tabular-nums">
+                {formatCost(value, locale)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+  );
+};
+
 const AccountCard = ({
   account,
   thresholds,
@@ -126,7 +154,7 @@ const AccountCard = ({
   return (
     <Card className={cn(account.active && "border-success/40")}>
       <CardHeader>
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 space-y-1.5">
             <CardTitle className="flex items-center gap-2 text-sm">
               <span
@@ -164,6 +192,7 @@ const AccountCard = ({
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
+        {account.enterprise && <CostRows account={account} />}
         {account.windows.map((window, index) => (
           <WindowRow
             key={`${window.id}-${index}`}
@@ -293,12 +322,12 @@ export const AccountsSection = ({ data }: { data: DashboardAccounts }) => {
       </div>
       {data.problem && <ProblemAlert problem={data.problem} />}
       {data.loading && data.accounts.length === 0 ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-3">
           <Skeleton className="h-40" />
           <Skeleton className="h-40" />
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-3">
           {data.accounts.map((account) => (
             <AccountCard
               key={account.number}

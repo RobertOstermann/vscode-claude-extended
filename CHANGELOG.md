@@ -7,7 +7,26 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
-## [0.1.0] - Not released yet
+## [0.2.0] - Not released yet
+
+### Added
+
+- Show the usage dashboard in the bottom panel, next to the terminal. It is hidden until you open it with "Show Usage Dashboard in Panel". The button in its title bar opens the dashboard in an editor tab. The layout adapts to the size of the view, so it also works when moved to a side bar.
+- When the usage reading of the signed-in account is more than 10 minutes old, or a limit has reset since it, have Claude Code read it again (`claude -p /usage`, which calls no model). Turn it off with `claude-extended.refreshWithClaude`. Set `claude-extended.claudeExecutablePath` if `claude` is not on your `PATH`.
+- Show the signed-in account's usage from Claude Code's own reading when cswap fails or is missing.
+- Translations: Chinese (Simplified), Japanese, German, French, Spanish, and Brazilian Portuguese. They are machine translated, so corrections are welcome.
+
+### Changed
+
+- Enterprise accounts have no usage limits, so the status bar shows today's cost (for example `$1.20`) and the tooltip and the dashboard show the cost (today, 7 days, 30 days) instead of the limits.
+- The message after switching accounts is now just "Switched to …". How long Claude Code takes to pick up the new account is in the tooltip.
+
+### Fixed
+
+- The status bar shows `Claude` when there is no number to show (it used to show `-- · --`), with a history icon when the last reading is too old, and a dash for the one number that is missing, as in `– · 27%`.
+- The status could say "reset, waiting for a new reading" while `/usage` in Claude Code worked. The newer reading that Claude Code saves in `~/.claude.json` is now used too.
+
+## [0.1.0] - 2026-12-09
 
 First version.
 

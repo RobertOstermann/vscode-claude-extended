@@ -169,9 +169,17 @@ export const readActiveAccount = (
   return account && { account, reading: readAccount(account, context) };
 };
 
-/** `6%`, or `--` when the number is unknown. */
+/** `6%`, or a dash when the number is unknown. */
 export const formatWindowPercent = (window: WindowReading): string =>
-  window.pct === undefined ? "--" : formatPercent(window.pct);
+  window.pct === undefined ? "–" : formatPercent(window.pct);
+
+/** Whether `formatWindows` has a number to show. */
+export const hasKnownWindow = (
+  reading: UsageReading,
+  showWeekly: boolean,
+): boolean =>
+  reading.fiveHour.pct !== undefined ||
+  (showWeekly && reading.sevenDay.pct !== undefined);
 
 /** `6% · 18%`, with the weekly window left out when not wanted. */
 export const formatWindows = (

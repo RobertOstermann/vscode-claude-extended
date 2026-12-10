@@ -63,7 +63,7 @@ export const App = () => {
 
   return (
     <I18nContext value={i18n}>
-      <main className="mx-auto max-w-6xl space-y-6 p-6">
+      <main className="mx-auto max-w-6xl space-y-4 p-3 sm:space-y-6 sm:p-6">
         <Header
           range={range}
           busy={busy}

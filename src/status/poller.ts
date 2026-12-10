@@ -35,6 +35,13 @@ export const INITIAL_POLLER_STATE: PollerState = {
 /** Options for the poller. */
 export type PollerOptions = {
   fetchList: () => Promise<CswapList>;
+  /**
+   * What to show after `fetchList` failed. It gets the list that would be kept,
+   * and returning undefined keeps it.
+   */
+  fetchFallbackList?: (
+    previous: CswapList | undefined,
+  ) => Promise<CswapList | undefined>;
   getIntervalMs: () => number;
   /**
    * Called when a call starts and when it ends: twice for every call, with
@@ -133,11 +140,15 @@ export const createPoller = (options: PollerOptions): Poller => {
         const kind = error instanceof CswapError ? error.kind : "failed";
         const message = toErrorMessage(error);
         options.log?.(`cswap failed (${kind}): ${message}`);
+        const kept = clearsList(kind) ? undefined : state.list;
+        // A failing fallback must not hide the failure of cswap
+        const fallback = await options
+          .fetchFallbackList?.(kept)
+          .catch(() => undefined);
         update({
           phase: "ready",
-          ...(clearsList(kind)
-            ? { list: undefined, polledAtMs: undefined }
-            : {}),
+          list: fallback ?? kept,
+          polledAtMs: kept ? state.polledAtMs : fallback && now(),
           error: { kind, message },
           refreshing: false,
         });

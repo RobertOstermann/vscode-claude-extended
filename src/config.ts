@@ -4,6 +4,7 @@ import { COMMAND_OPEN_SETTINGS } from "@/commands/ids";
 import { DEFAULT_EXECUTABLE } from "@/cswap/paths";
 import type { ReadContext } from "@/status/reading";
 import type { UsageThresholds } from "@/status/thresholds";
+import { DEFAULT_CLAUDE_EXECUTABLE } from "@/usage/claudeRefresh";
 import { resolveClaudeDirectory } from "@/usage/scanner";
 
 /** The prefix of every setting of this extension. */
@@ -25,6 +26,11 @@ const clamp = (value: number, min: number, max: number): number =>
 export const config = {
   /** Path to the cswap executable, if it is not on the `PATH`. */
   executablePath: (): string => read("executablePath", DEFAULT_EXECUTABLE),
+  /** Path to the Claude Code executable, if it is not on the `PATH`. */
+  claudeExecutablePath: (): string =>
+    read("claudeExecutablePath", DEFAULT_CLAUDE_EXECUTABLE),
+  /** Whether Claude Code is asked to read the usage when ours is old. */
+  refreshWithClaude: (): boolean => read("refreshWithClaude", true),
   /** How often to ask cswap for usage, in milliseconds (at least a minute). */
   pollIntervalMs: (): number =>
     clamp(read("pollIntervalSeconds", 120), 60, 3600) * 1000,

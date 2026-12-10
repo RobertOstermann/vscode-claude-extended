@@ -29,6 +29,37 @@ const build = (state: PollerState, minutes = 1) =>
     "en-US",
   );
 
+describe("Enterprise accounts", () => {
+  const list = loadList("list-ok.json");
+  const periods = { today: 1.5, week: 8, month: 31 };
+  const result = buildAccounts(
+    stateOf({ list }),
+    {
+      nowMs: fetchedAtMs + 60_000,
+      polledAtMs: fetchedAtMs + 1000,
+      staleAfterMs: 30 * 60_000,
+    },
+    thresholds,
+    "en-US",
+    { total: periods, byAccount: new Map([[2, periods]]) },
+  );
+
+  it("show their cost instead of limits", () => {
+    const enterprise = result.accounts.find((a) => a.number === 2)!;
+    expect(enterprise.enterprise).toBe(true);
+    expect(enterprise.windows).toEqual([]);
+    expect(enterprise.notice).toBeUndefined();
+    expect(enterprise.cost).toEqual(periods);
+  });
+
+  it("leave other accounts alone", () => {
+    const pro = result.accounts.find((a) => a.number === 1)!;
+    expect(pro.enterprise).toBe(false);
+    expect(pro.cost).toBeUndefined();
+    expect(pro.windows.length).toBeGreaterThan(0);
+  });
+});
+
 describe("buildAccounts", () => {
   const result = build(stateOf({ list: loadList("list-ok.json") }));
 
@@ -56,8 +87,11 @@ describe("buildAccounts", () => {
   });
 
   it("says that an inactive account shows usage while active", () => {
-    expect(result.accounts[1]?.windows).toEqual([]);
-    expect(result.accounts[1]?.notice).toEqual({
+    const list = loadList("list-ok.json");
+    list.accounts[1]!.plan = { label: "Max", expired: false };
+    const { accounts } = build(stateOf({ list }));
+    expect(accounts[1]?.windows).toEqual([]);
+    expect(accounts[1]?.notice).toEqual({
       tone: "info",
       text: "Usage shows while active.",
     });

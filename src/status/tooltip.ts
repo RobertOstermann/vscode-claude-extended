@@ -17,6 +17,7 @@ import {
   getAccountIcon,
   getAccountName,
   getExpiringLoginMs,
+  isEnterprise,
   sortAccounts,
 } from "@/cswap/accounts";
 import type { CswapAccount } from "@/cswap/types";
@@ -25,6 +26,7 @@ import {
   describeProblem,
   describeUnknownReason,
 } from "@/messages/describeError";
+import { describeSwitchEffect } from "@/messages/describeSwitchEffect";
 import {
   colored,
   commandLink,
@@ -184,7 +186,7 @@ const accountBlock = (
     lines.push(`${INDENT}${dim(details.join(" · "))}`);
   }
 
-  if (reading.source !== "none") {
+  if (reading.source !== "none" && !isEnterprise(account)) {
     lines.push(
       ...windowLines(
         vscode.l10n.t("Session"),
@@ -218,7 +220,11 @@ const accountBlock = (
   if (costs) {
     lines.push(costLine(vscode.l10n.t("Cost"), costs, locale));
   }
-  const status = statusLine(account, context.nowMs, locale);
+  // Enterprise has no usage limits, so a missing usage is not worth a notice
+  const status =
+    isEnterprise(account) && account.usageStatus !== "relogin_required"
+      ? undefined
+      : statusLine(account, context.nowMs, locale);
   if (status) lines.push(status);
   if (account.plan?.expired) {
     lines.push(
@@ -319,7 +325,11 @@ export const buildTooltip = (
       ),
     );
   }
-  sections.push(footer.join("  ·  "));
+  const switchHint =
+    state.list && state.list.accounts.length > 1
+      ? `${dim(describeSwitchEffect())}  \n`
+      : "";
+  sections.push(switchHint + footer.join("  ·  "));
 
   md.appendMarkdown(sections.join("\n\n---\n\n"));
   return md;

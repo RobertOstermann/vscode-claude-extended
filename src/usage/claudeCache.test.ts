@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { getActiveAccount } from "@/cswap/accounts";
 import { readAccount } from "@/status/reading";
-import { applyClaudeUsage, parseClaudeUsageCache } from "@/usage/claudeCache";
+import {
+  applyClaudeUsage,
+  getFallbackList,
+  parseClaudeConfigUsage,
+  parseClaudeUsageCache,
+} from "@/usage/claudeCache";
 import { loadList } from "~/helpers";
 
 const list = loadList("list-ok.json");
@@ -142,5 +147,66 @@ describe("applyClaudeUsage", () => {
 
   it("does nothing without a cache", () => {
     expect(applyClaudeUsage(list, undefined, nowMs)).toBe(list);
+  });
+});
+
+const configText = (
+  email: string,
+  overrides: Record<string, unknown> = {},
+): string =>
+  JSON.stringify({
+    oauthAccount: { accountUuid: "a", emailAddress: email },
+    cachedUsageUtilization: {
+      accountUuid: "a",
+      fetchedAtMs: nowMs - 60_000,
+      utilization: {
+        five_hour: {
+          utilization: 12,
+          resets_at: active.usage?.fiveHour?.resetsAt,
+        },
+      },
+      ...overrides,
+    },
+  });
+
+describe("parseClaudeConfigUsage", () => {
+  it("reads the reading and its account", () => {
+    const cache = parseClaudeConfigUsage(configText(active.email));
+    expect(cache?.account?.email).toBe(active.email);
+    expect(cache?.data.five_hour?.utilization).toBe(12);
+  });
+
+  it("ignores a reading of another account than the signed-in one", () => {
+    expect(
+      parseClaudeConfigUsage(configText(active.email, { accountUuid: "b" })),
+    ).toBeUndefined();
+  });
+});
+
+describe("getFallbackList", () => {
+  const own = parseClaudeConfigUsage(configText(active.email))!;
+  const other = parseClaudeConfigUsage(configText("other@example.com"))!;
+
+  it("updates the list from before", () => {
+    const result = getFallbackList(list, [own], nowMs)!;
+    expect(result.accounts).toHaveLength(list.accounts.length);
+    expect(getActiveAccount(result)?.usage?.fiveHour?.pct).toBe(12);
+  });
+
+  it("shows only the signed-in account without a list", () => {
+    const result = getFallbackList(undefined, [own], nowMs)!;
+    expect(result.accounts).toHaveLength(1);
+    expect(getActiveAccount(result)?.usage?.fiveHour?.pct).toBe(12);
+  });
+
+  it("does not show the list from before after the account changed", () => {
+    const result = getFallbackList(list, [other], nowMs)!;
+    expect(getActiveAccount(result)?.email).toBe("other@example.com");
+  });
+
+  it("has nothing without a reading that names its account", () => {
+    const unnamed = parseClaudeUsageCache(cacheText())!;
+    expect(getFallbackList(undefined, [unnamed], nowMs)).toBeUndefined();
+    expect(getFallbackList(undefined, [], nowMs)).toBeUndefined();
   });
 });

@@ -43,6 +43,26 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("fallback", () => {
+  it("shows the fallback list when cswap fails", async () => {
+    const list = loadList("list-ok.json");
+    fetchList.mockRejectedValue(new CswapError("not-installed", "missing"));
+    poller = createPoller({
+      fetchList,
+      fetchFallbackList: () => Promise.resolve(list),
+      getIntervalMs: () => INTERVAL,
+      onChange,
+    });
+
+    await start();
+
+    const state = poller.getState();
+    expect(state.list).toBe(list);
+    expect(state.polledAtMs).toBe(Date.now());
+    expect(state.error?.kind).toBe("not-installed");
+  });
+});
+
 describe("polling", () => {
   it("starts in loading, then has the list", async () => {
     fetchList.mockResolvedValue(loadList("list-ok.json"));

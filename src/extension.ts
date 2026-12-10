@@ -1,18 +1,29 @@
 import * as vscode from "vscode";
 
 import { createAddAccountCommand } from "@/commands/addAccount";
-import { COMMAND_OPEN_DASHBOARD, COMMAND_SHOW_OUTPUT } from "@/commands/ids";
+import {
+  COMMAND_OPEN_DASHBOARD,
+  COMMAND_SHOW_DASHBOARD_PANEL,
+  COMMAND_SHOW_OUTPUT,
+} from "@/commands/ids";
 import { createInstallCswapCommand } from "@/commands/installCswap";
 import { createRefreshCommand } from "@/commands/refresh";
 import { createSwitchAccountCommand } from "@/commands/switchAccount";
 import { createLatest } from "@/common/latest";
 import { affectsConfig, config, SETTING_IDS } from "@/config";
 import { createCswapClient } from "@/cswap/client";
+import type { CswapList } from "@/cswap/types";
 import { createDashboard } from "@/dashboard/panel";
 import { output } from "@/output";
 import { createPoller } from "@/status/poller";
 import { createStatusBar } from "@/status/statusBar";
-import { applyClaudeUsage, readClaudeUsageCache } from "@/usage/claudeCache";
+import type { ClaudeUsageCache } from "@/usage/claudeCache";
+import {
+  applyClaudeUsages,
+  getFallbackList,
+  readClaudeUsageCaches,
+} from "@/usage/claudeCache";
+import { createClaudeRefresher } from "@/usage/claudeRefresh";
 import { createCostTracker } from "@/usage/costTracker";
 import { createUsageScanner } from "@/usage/scanner";
 
@@ -27,13 +38,40 @@ export function activate(context: vscode.ExtensionContext): void {
   const drawn = createLatest();
   let hasCosts = false;
 
+  const claude = createClaudeRefresher({
+    isEnabled: config.refreshWithClaude,
+    getExecutable: config.claudeExecutablePath,
+    getDirectory: config.claudeDirectory,
+    log: output.info,
+  });
+
+  /**
+   * Adds Claude Code's own readings to what cswap gave, and has Claude Code
+   * read the usage again first when the result is old.
+   */
+  const withClaudeUsage = async <T extends CswapList | undefined>(
+    apply: (caches: ClaudeUsageCache[]) => T,
+  ): Promise<T> => {
+    const read = () => readClaudeUsageCaches(config.claudeDirectory());
+    const caches = await read();
+    const result = apply(caches);
+    return (await claude.refresh(result, caches))
+      ? apply(await read())
+      : result;
+  };
+
   const poller = createPoller({
     fetchList: async () => {
       const list = await client.list();
       // Claude Code's own reading is often newer than cswap's
-      const cache = await readClaudeUsageCache(config.claudeDirectory());
-      return applyClaudeUsage(list, cache, Date.now());
+      return withClaudeUsage((caches) =>
+        applyClaudeUsages(list, caches, Date.now()),
+      );
     },
+    fetchFallbackList: (previous) =>
+      withClaudeUsage((caches) =>
+        getFallbackList(previous, caches, Date.now()),
+      ),
     getIntervalMs: config.pollIntervalMs,
     log: output.info,
     onChange: (state) => {
@@ -101,6 +139,10 @@ export function activate(context: vscode.ExtensionContext): void {
       installCswap: installCswap.run,
     }),
     vscode.commands.registerCommand(COMMAND_OPEN_DASHBOARD, dashboard.open),
+    vscode.commands.registerCommand(
+      COMMAND_SHOW_DASHBOARD_PANEL,
+      dashboard.showPanel,
+    ),
     vscode.commands.registerCommand(COMMAND_SHOW_OUTPUT, output.show),
     vscode.window.onDidChangeWindowState((state) => {
       poller.setFocused(state.focused);

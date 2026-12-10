@@ -32,6 +32,13 @@ export const getAccountDetails = (account: CswapAccount): string[] =>
     (text): text is string => Boolean(text),
   );
 
+/**
+ * Whether the account is on an Enterprise plan. Those have no usage limits to
+ * show, so the cost is shown instead.
+ */
+export const isEnterprise = (account: CswapAccount): boolean =>
+  /enterprise/i.test(account.plan?.label ?? "");
+
 /** A filled circle for the active account, an empty one for the others. */
 export const getAccountIcon = (account: CswapAccount): string =>
   account.active ? "$(circle-filled)" : "$(circle-outline)";

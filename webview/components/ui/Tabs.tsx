@@ -10,7 +10,7 @@ export const TabsList = ({
 }: ComponentProps<typeof BaseTabs.List>) => (
   <BaseTabs.List
     className={cn(
-      "relative inline-flex h-8 items-center rounded-lg bg-muted p-0.5",
+      "relative inline-flex max-w-full flex-wrap items-center gap-y-0.5 rounded-lg bg-muted p-0.5",
       className,
     )}
     {...props}
@@ -32,7 +32,7 @@ export const TabsTab = ({
 
 /** The sliding highlight behind the active tab. */
 export const TabsIndicator = () => (
-  <BaseTabs.Indicator className="absolute top-1/2 left-0 z-0 h-7 w-(--active-tab-width) -translate-y-1/2 translate-x-(--active-tab-left) rounded-md bg-background shadow-sm transition-all duration-200" />
+  <BaseTabs.Indicator className="absolute top-0 left-0 z-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) translate-y-(--active-tab-top) rounded-md bg-background shadow-sm transition-all duration-200" />
 );
 
 export const TabsPanel = ({

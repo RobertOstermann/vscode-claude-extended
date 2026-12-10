@@ -7,6 +7,7 @@ import {
   getActiveAccount,
   getExpiringLoginMs,
   getOrganizationName,
+  isEnterprise,
   sortAccounts,
 } from "@/cswap/accounts";
 import { loadList } from "~/helpers";
@@ -59,6 +60,12 @@ describe("accounts", () => {
     expect(
       getAccountDetails({ ...list.accounts[0]!, plan: undefined }),
     ).toEqual([]);
+  });
+
+  it("tells Enterprise accounts by their plan", () => {
+    expect(isEnterprise(list.accounts[1]!)).toBe(true);
+    expect(isEnterprise(list.accounts[0]!)).toBe(false);
+    expect(isEnterprise({ ...list.accounts[0]!, plan: undefined })).toBe(false);
   });
 
   it("marks the active account with a filled circle", () => {

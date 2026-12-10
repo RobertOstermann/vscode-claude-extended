@@ -31,10 +31,13 @@ import {
   OTHER_SESSIONS,
   toAttributionAccount,
 } from "@/usage/attribution";
+import { summarizeCosts } from "@/usage/costs";
 import type { UsageScanner } from "@/usage/scanner";
 import type { SessionOwner, UsageRange, UsageRecord } from "@/usage/types";
 
 const VIEW_TYPE = "claude-extended.dashboard";
+/** The id of the view in the bottom panel (see `contributes.views`). */
+export const PANEL_VIEW_ID = "claude-extended.dashboardView";
 const RANGE_KEY = "dashboardRange";
 const ACCOUNT_KEY = "dashboardAccount";
 /** The logs are read again when the dashboard comes back after this long. */
@@ -44,10 +47,15 @@ const RESCAN_AFTER_MS = 60_000;
 export type Dashboard = {
   /** Opens the dashboard, or brings the open one to the front. */
   open: () => void;
-  /** Sends new account data to the open dashboard. */
+  /** Shows the dashboard in the bottom panel. */
+  showPanel: () => void;
+  /** Sends new account data to the open dashboards. */
   update: () => void;
   dispose: () => void;
 };
+
+/** A webview that shows the dashboard: the editor tab or the panel view. */
+type Target = { webview: vscode.Webview };
 
 type Dependencies = {
   context: vscode.ExtensionContext;
@@ -59,6 +67,7 @@ type Dependencies = {
 export const createDashboard = (deps: Dependencies): Dashboard => {
   const { context, poller, scanner, log } = deps;
   let panel: vscode.WebviewPanel | undefined;
+  const targets = new Set<Target>();
   let records: UsageRecord[] | undefined;
   let owners = new Map<string, SessionOwner>();
   let scannedAtMs = 0;
@@ -73,8 +82,12 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
     context.globalState.get<string>(ACCOUNT_KEY) ?? ALL_ACCOUNTS;
 
   const post = (message: HostMessage): void => {
-    void panel?.webview.postMessage(message);
+    for (const { webview } of targets) void webview.postMessage(message);
   };
+
+  /** The accounts of cswap, as far as telling the sessions apart goes. */
+  const attributionAccounts = () =>
+    (poller.getState().list?.accounts ?? []).map(toAttributionAccount);
 
   const postAccounts = (): void => {
     const state = poller.getState();
@@ -84,13 +97,12 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
         state,
         config.readContext(state.polledAtMs),
         config.thresholds(),
+        vscode.env.language,
+        records &&
+          summarizeCosts(records, owners, attributionAccounts(), Date.now()),
       ),
     });
   };
-
-  /** The accounts of cswap, as far as telling the sessions apart goes. */
-  const attributionAccounts = () =>
-    (poller.getState().list?.accounts ?? []).map(toAttributionAccount);
 
   const postUsage = (): void => {
     if (!records) {
@@ -140,6 +152,7 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
       ({ records, owners } = await scanner.scan());
       scannedAtMs = Date.now();
       postUsage();
+      postAccounts();
     } catch (error) {
       const message = toErrorMessage(error);
       log(`Could not read the usage logs: ${message}`);
@@ -200,12 +213,50 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
     }
   };
 
+  const webviewRoot = vscode.Uri.joinPath(
+    context.extensionUri,
+    "dist",
+    "webview",
+  );
+
+  /** Fills a webview with the dashboard and connects it to the host. */
+  const attach = (
+    webview: vscode.Webview,
+  ): { target: Target; onShown: () => void; onClosed: () => void } => {
+    webview.options = {
+      enableScripts: true,
+      localResourceRoots: [webviewRoot],
+    };
+    webview.html = buildDashboardHtml({
+      title: vscode.l10n.t("Claude Code Usage"),
+      language: vscode.env.language,
+      nonce: createNonce(),
+      cspSource: webview.cspSource,
+      scriptUri: webview
+        .asWebviewUri(vscode.Uri.joinPath(webviewRoot, "main.js"))
+        .toString(),
+      styleUri: webview
+        .asWebviewUri(vscode.Uri.joinPath(webviewRoot, "main.css"))
+        .toString(),
+    });
+    webview.onDidReceiveMessage((message: unknown) => {
+      if (isWebviewMessage(message)) handleMessage(message);
+    });
+    const target: Target = { webview };
+    targets.add(target);
+    return {
+      target,
+      onShown: () => {
+        if (Date.now() - scannedAtMs > RESCAN_AFTER_MS) {
+          postAccounts();
+          void scan();
+        }
+      },
+      onClosed: () => targets.delete(target),
+    };
+  };
+
   const createPanel = (): vscode.WebviewPanel => {
-    const webviewRoot = vscode.Uri.joinPath(
-      context.extensionUri,
-      "dist",
-      "webview",
-    );
     const created = vscode.window.createWebviewPanel(
       VIEW_TYPE,
       vscode.l10n.t("Claude Code Usage"),
@@ -217,33 +268,32 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
       "images",
       "icon.png",
     );
-    created.webview.html = buildDashboardHtml({
-      title: vscode.l10n.t("Claude Code Usage"),
-      language: vscode.env.language,
-      nonce: createNonce(),
-      cspSource: created.webview.cspSource,
-      scriptUri: created.webview
-        .asWebviewUri(vscode.Uri.joinPath(webviewRoot, "main.js"))
-        .toString(),
-      styleUri: created.webview
-        .asWebviewUri(vscode.Uri.joinPath(webviewRoot, "main.css"))
-        .toString(),
-    });
-
-    created.webview.onDidReceiveMessage((message: unknown) => {
-      if (isWebviewMessage(message)) handleMessage(message);
-    });
+    const { onShown, onClosed } = attach(created.webview);
     created.onDidChangeViewState(({ webviewPanel }) => {
-      if (webviewPanel.visible && Date.now() - scannedAtMs > RESCAN_AFTER_MS) {
-        postAccounts();
-        void scan();
-      }
+      if (webviewPanel.visible) onShown();
     });
     created.onDidDispose(() => {
       panel = undefined;
+      onClosed();
     });
     return created;
   };
+
+  /** The view in the bottom panel. VS Code creates it when it is first shown. */
+  const viewProvider = vscode.window.registerWebviewViewProvider(
+    PANEL_VIEW_ID,
+    {
+      resolveWebviewView: (view) => {
+        const { onShown, onClosed } = attach(view.webview);
+        view.onDidChangeVisibility(() => {
+          if (view.visible) onShown();
+        });
+        view.onDidDispose(onClosed);
+      },
+    },
+    // The scan and the charts are not redone when the view is hidden
+    { webviewOptions: { retainContextWhenHidden: true } },
+  );
 
   return {
     open: () => {
@@ -253,12 +303,18 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
       }
       panel = createPanel();
     },
+    showPanel: () => {
+      void vscode.commands.executeCommand(`${PANEL_VIEW_ID}.focus`);
+    },
     update: () => {
-      if (!panel) return;
+      if (targets.size === 0) return;
       postAccounts();
       // The accounts decide the choices of the account filter
       if (records) postUsage();
     },
-    dispose: () => panel?.dispose(),
+    dispose: () => {
+      panel?.dispose();
+      viewProvider.dispose();
+    },
   };
 };

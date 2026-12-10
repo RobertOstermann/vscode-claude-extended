@@ -52,6 +52,13 @@ describe("account list", () => {
     expect(text).toContain("Enterprise");
   });
 
+  it("says when Claude Code picks up a switched account, with several accounts", () => {
+    expect(text).toContain("After switching, Claude Code");
+    const single = loadList("list-ok.json");
+    single.accounts = single.accounts.slice(0, 1);
+    expect(plain(render(withList(single)))).not.toContain("After switching");
+  });
+
   it("shows the active account first", () => {
     expect(text.indexOf("user1@")).toBeLessThan(text.indexOf("user2@"));
     const reversed = loadList("list-ok.json");
@@ -86,11 +93,23 @@ describe("account list", () => {
   });
 
   it("says in short, dimmed text that an inactive account shows usage while active", () => {
-    expect(text).toContain("Usage shows while active.");
-    expect(text).not.toContain("Usage unavailable.");
-    expect(raw).toMatch(
+    const list = loadList("list-ok.json");
+    list.accounts[1]!.plan = { label: "Max", expired: false };
+    const inactive = render(withList(list));
+    expect(plain(inactive)).toContain("Usage shows while active.");
+    expect(plain(inactive)).not.toContain("Usage unavailable.");
+    expect(inactive).toMatch(
       /<span style="color:var\(--vscode-descriptionForeground\);">Usage shows while active\.<\/span>/,
     );
+  });
+
+  it("shows no usage notice or limits for an Enterprise account", () => {
+    expect(text).not.toContain("Usage shows while active.");
+    const list = loadList("list-ok.json");
+    list.accounts[0]!.plan = { label: "Enterprise", expired: false };
+    const enterprise = plain(render(withList(list)));
+    expect(enterprise).not.toContain("**Session**");
+    expect(enterprise).not.toContain("**Weekly**");
   });
 
   it("still explains an unavailable usage of the active account", () => {

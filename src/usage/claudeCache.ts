@@ -1,4 +1,5 @@
 import { readFile } from "fs/promises";
+import { homedir } from "os";
 import { join } from "path";
 import { z } from "zod";
 
@@ -15,15 +16,17 @@ import type {
 import { readFetchedAt } from "@/status/reading";
 
 /**
- * Claude Code keeps its latest usage reading in `~/.claude/usage-cache.json`.
- * It is refreshed by Claude Code itself, so it is often newer than the reading
- * in cswap's cache, which cswap leaves alone while it backs off from a 429. The
- * file is read only, and it is not documented, so everything here is forgiving:
- * a file that is missing or has another shape is ignored. This does not import
- * `vscode`.
+ * Claude Code keeps its own latest usage reading on disk, in two places:
+ * `cachedUsageUtilization` in `.claude.json`, which names its account, and
+ * `usage-cache.json`, which does not. Claude Code refreshes it, so it is often
+ * newer than cswap's reading, and it is there when cswap is not working. The
+ * files are read only, and they are not documented, so everything here is
+ * forgiving: a file that is missing or has another shape is ignored. This does
+ * not import `vscode`.
  */
 
 const FILE_NAME = "usage-cache.json";
+const CONFIG_FILE_NAME = ".claude.json";
 
 /** The reset times of the same window may differ by this much. */
 const RESET_TOLERANCE_MS = 5 * MINUTE_MS;
@@ -34,21 +37,46 @@ const windowSchema = z.object({
   resets_at: lenient(z.string()),
 });
 
+const dataSchema = z.object({
+  five_hour: lenient(windowSchema),
+  seven_day: lenient(windowSchema),
+  seven_day_opus: lenient(windowSchema),
+  seven_day_sonnet: lenient(windowSchema),
+});
+
 const cacheSchema = z.object({
   /** When Claude Code read the usage, in epoch milliseconds. */
   fetchedAt: z.number(),
-  data: z.object({
-    five_hour: lenient(windowSchema),
-    seven_day: lenient(windowSchema),
-    seven_day_opus: lenient(windowSchema),
-    seven_day_sonnet: lenient(windowSchema),
+  data: dataSchema,
+});
+
+const configSchema = z.object({
+  oauthAccount: z.object({
+    accountUuid: z.string(),
+    emailAddress: z.string(),
+    organizationUuid: lenient(z.string()),
+    organizationName: lenient(z.string()),
+  }),
+  cachedUsageUtilization: z.object({
+    accountUuid: z.string(),
+    fetchedAtMs: z.number(),
+    utilization: dataSchema,
   }),
 });
 
-/** The parsed cache file. */
-export type ClaudeUsageCache = z.infer<typeof cacheSchema>;
+/** The account a reading belongs to. */
+type CacheAccount = {
+  email: string;
+  organizationUuid: string | null | undefined;
+  organizationName: string | null | undefined;
+};
 
-/** Parses the text of the cache file, or returns undefined. */
+/** A reading of Claude Code. `account` is set when the file names it. */
+export type ClaudeUsageCache = z.infer<typeof cacheSchema> & {
+  account?: CacheAccount;
+};
+
+/** Parses the text of `usage-cache.json`, or returns undefined. */
 export const parseClaudeUsageCache = (
   text: string,
 ): ClaudeUsageCache | undefined => {
@@ -56,17 +84,56 @@ export const parseClaudeUsageCache = (
   return parsed.success ? parsed.data : undefined;
 };
 
-/** Reads the cache file of a Claude folder, or undefined when there is none. */
-export const readClaudeUsageCache = async (
-  directory: string,
-): Promise<ClaudeUsageCache | undefined> => {
+/**
+ * Parses the reading in the text of `.claude.json`. Undefined when there is
+ * none, or when it is of another account than the signed-in one.
+ */
+export const parseClaudeConfigUsage = (
+  text: string,
+): ClaudeUsageCache | undefined => {
+  const parsed = configSchema.safeParse(tryParseJson(text));
+  if (!parsed.success) return undefined;
+  const { oauthAccount, cachedUsageUtilization: cached } = parsed.data;
+  if (cached.accountUuid !== oauthAccount.accountUuid) return undefined;
+  return {
+    fetchedAt: cached.fetchedAtMs,
+    data: cached.utilization,
+    account: {
+      email: oauthAccount.emailAddress,
+      organizationUuid: oauthAccount.organizationUuid,
+      organizationName: oauthAccount.organizationName,
+    },
+  };
+};
+
+const readText = async (path: string): Promise<string | undefined> => {
   try {
-    return parseClaudeUsageCache(
-      await readFile(join(directory, FILE_NAME), "utf8"),
-    );
+    return await readFile(path, "utf8");
   } catch {
     return undefined;
   }
+};
+
+/**
+ * The readings of a Claude folder, oldest first. `.claude.json` is inside the
+ * folder, except for the default `~/.claude`, where it is next to it.
+ */
+export const readClaudeUsageCaches = async (
+  directory: string,
+  home: string = homedir(),
+): Promise<ClaudeUsageCache[]> => {
+  const config =
+    (await readText(join(directory, CONFIG_FILE_NAME))) ??
+    (directory === join(home, ".claude")
+      ? await readText(join(home, CONFIG_FILE_NAME))
+      : undefined);
+  const cache = await readText(join(directory, FILE_NAME));
+  return [
+    config === undefined ? undefined : parseClaudeConfigUsage(config),
+    cache === undefined ? undefined : parseClaudeUsageCache(cache),
+  ]
+    .filter((reading) => reading !== undefined)
+    .sort((a, b) => a.fetchedAt - b.fetchedAt);
 };
 
 type CacheWindow = z.infer<typeof windowSchema>;
@@ -175,10 +242,23 @@ const matchesOtherAccount = (
     );
   });
 
+const isAccount = (account: CswapAccount, owner: CacheAccount): boolean =>
+  account.email.toLowerCase() === owner.email.toLowerCase() &&
+  (!account.organizationUuid ||
+    !owner.organizationUuid ||
+    account.organizationUuid === owner.organizationUuid);
+
+const hasWindows = (cache: ClaudeUsageCache): boolean =>
+  Boolean(cache.data.five_hour ?? cache.data.seven_day);
+
+// A reading from the future means a wrong clock; do not trust it.
+const isFromFuture = (cache: ClaudeUsageCache, nowMs: number): boolean =>
+  cache.fetchedAt > nowMs + MINUTE_MS;
+
 /**
  * Replaces the usage of the active account with Claude Code's own reading when
  * that is newer than cswap's. Other accounts are left as cswap gave them, since
- * the file only describes the signed-in account.
+ * the files only describe the signed-in account.
  */
 export const applyClaudeUsage = (
   list: CswapList,
@@ -187,9 +267,8 @@ export const applyClaudeUsage = (
 ): CswapList => {
   const active = getActiveAccount(list);
   if (!active || !cache) return list;
-  if (!cache.data.five_hour && !cache.data.seven_day) return list;
-  // A reading from the future means a wrong clock; do not trust it.
-  if (cache.fetchedAt > nowMs + MINUTE_MS) return list;
+  if (!hasWindows(cache) || isFromFuture(cache, nowMs)) return list;
+  if (cache.account && !isAccount(active, cache.account)) return list;
 
   const cswapUsage = active.usage ?? active.lastGoodUsage;
   const cswapFetchedAt = cswapUsage
@@ -222,4 +301,52 @@ export const applyClaudeUsage = (
         : account,
     ),
   };
+};
+
+/** Applies every reading, so the newest one that fits wins. */
+export const applyClaudeUsages = (
+  list: CswapList,
+  caches: ClaudeUsageCache[],
+  nowMs: number,
+): CswapList =>
+  caches.reduce(
+    (result, cache) => applyClaudeUsage(result, cache, nowMs),
+    list,
+  );
+
+/**
+ * What to show when cswap fails: the list from before with Claude Code's
+ * readings, or else only the signed-in account. Undefined when neither is
+ * possible. The number 0 is not one cswap uses.
+ */
+export const getFallbackList = (
+  previous: CswapList | undefined,
+  caches: ClaudeUsageCache[],
+  nowMs: number,
+): CswapList | undefined => {
+  const named = caches.findLast(
+    (cache) =>
+      cache.account && hasWindows(cache) && !isFromFuture(cache, nowMs),
+  );
+  const owner = named?.account;
+  const active = previous && getActiveAccount(previous);
+  if (previous && (!owner || (active && isAccount(active, owner)))) {
+    return applyClaudeUsages(previous, caches, nowMs);
+  }
+  if (!named || !owner) return undefined;
+  const signedIn: CswapList = {
+    schemaVersion: 1,
+    activeAccountNumber: 0,
+    accounts: [
+      {
+        number: 0,
+        email: owner.email,
+        organizationName: owner.organizationName,
+        organizationUuid: owner.organizationUuid,
+        active: true,
+        usageStatus: "unavailable",
+      },
+    ],
+  };
+  return applyClaudeUsage(signedIn, named, nowMs);
 };
