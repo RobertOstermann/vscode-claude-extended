@@ -19,8 +19,6 @@
   "Add New Account...": "Add New Account...",
   "Switch Claude account": "Switch Claude account",
   "Choose the account to switch to": "Choose the account to switch to",
-  "Switching to {0}...": "Switching to {0}...",
-  "Switched to {0}.": "Switched to {0}.",
   "Could not switch to {0}: {1}": "Could not switch to {0}: {1}",
   "Session": "Session",
   "Weekly": "Weekly",

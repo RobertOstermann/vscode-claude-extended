@@ -19,8 +19,6 @@
   "Add New Account...": "添加新账户...",
   "Switch Claude account": "切换 Claude 账户",
   "Choose the account to switch to": "选择要切换到的账户",
-  "Switching to {0}...": "正在切换到 {0}...",
-  "Switched to {0}.": "已切换到 {0}。",
   "Could not switch to {0}: {1}": "无法切换到 {0}：{1}",
   "Session": "会话",
   "Weekly": "每周",

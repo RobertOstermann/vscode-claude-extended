@@ -19,8 +19,6 @@
   "Add New Account...": "新しいアカウントを追加...",
   "Switch Claude account": "Claude アカウントを切り替え",
   "Choose the account to switch to": "切り替え先のアカウントを選択してください",
-  "Switching to {0}...": "{0} に切り替えています...",
-  "Switched to {0}.": "{0} に切り替えました。",
   "Could not switch to {0}: {1}": "{0} に切り替えられませんでした: {1}",
   "Session": "セッション",
   "Weekly": "週間",

@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [0.2.2] - 2026-12-10
+
+### Removed
+
+- The "Switching to …" and "Switched to …" messages in the status bar when switching accounts. The status bar item itself shows the new account.
+
 ## [0.2.1] - 2026-12-09
 
 ### Changed

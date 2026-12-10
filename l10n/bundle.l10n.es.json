@@ -19,8 +19,6 @@
   "Add New Account...": "Añadir cuenta nueva...",
   "Switch Claude account": "Cambiar de cuenta de Claude",
   "Choose the account to switch to": "Elige la cuenta a la que quieres cambiar",
-  "Switching to {0}...": "Cambiando a {0}...",
-  "Switched to {0}.": "Se ha cambiado a {0}.",
   "Could not switch to {0}: {1}": "No se pudo cambiar a {0}: {1}",
   "Session": "Sesión",
   "Weekly": "Semanal",

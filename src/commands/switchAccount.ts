@@ -102,18 +102,8 @@ export const createSwitchAccountCommand = (
 
     const name = getAccountName(account);
     try {
-      await vscode.window.withProgress(
-        {
-          location: vscode.ProgressLocation.Window,
-          title: vscode.l10n.t("Switching to {0}...", name),
-        },
-        () => deps.client.switchTo(account.number),
-      );
+      await deps.client.switchTo(account.number);
       deps.log(`Switched to account ${account.number}.`);
-      vscode.window.setStatusBarMessage(
-        vscode.l10n.t("Switched to {0}.", name),
-        8000,
-      );
     } catch (error) {
       deps.log(
         `Switching to account ${account.number} failed: ${toErrorMessage(error)}`,
