@@ -1,13 +1,17 @@
-# Change Log
+# Changelog
 
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
-## [Unreleased]
+## [0.2.1] - 2026-12-09
 
-## [0.2.0] - Not released yet
+### Changed
+
+- The dashboard combines its class names with shadcn's `cn` package instead of `clsx` and `tailwind-merge`. Nothing looks different.
+
+## [0.2.0] - 2026-12-09
 
 ### Added
 

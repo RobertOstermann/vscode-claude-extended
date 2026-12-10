@@ -46,5 +46,5 @@ The UI (status bar item, quick pick, terminals) is checked by hand in the develo
 - Costs are estimates from `src/usage/pricing.ts`, whose prices were checked against the `cost-state` entries in Claude Code's own logs. Add a model there only with prices checked the same way, and a test. A model without a price shows no cost instead of a guess.
 - Keep parsing, formatting, and threshold logic in pure functions that do not import `vscode`. Tests live next to the code (`*.test.ts`). `vscode` is replaced by `test/mocks/vscode.ts` in tests, and `test/fixtures/` has sample cswap output (`~/helpers` loads it). Add a test with every change in behavior.
 - Settings and commands use the `claude-extended.*` prefix. User-facing text goes through `vscode.l10n.t("plain string", ...args)`: the message must be a string literal (no concatenation or variables), with `{0}` placeholders. Strings in `package.json` are `%key%` entries in `package.nls.json`. Then run `npm run codegen:translations`.
-- Update `CHANGELOG.md` for user-facing changes.
+- Update `CHANGELOG.md` for user-facing changes. Do not add an `[Unreleased]` section, and never mark a version "Not released yet": every entry goes under a version number with a date (`## [1.2.3] - YYYY-MM-DD`).
 - Do not commit unless asked.
