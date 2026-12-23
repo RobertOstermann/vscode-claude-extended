@@ -222,7 +222,7 @@
   },
   "devDependencies": {
     "@base-ui/react": "1.10.0",
-    "@ostermann/config": "0.2.0",
+    "@ostermann/config": "0.3.0",
     "@tailwindcss/cli": "4.3.5",
     "@tanstack/charts": "1.6.1",
     "@tanstack/react-table": "9.3.7",
