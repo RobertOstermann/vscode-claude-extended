@@ -12,10 +12,13 @@ import {
 } from "@webview/components/ui/ToggleGroup";
 import { useI18n } from "@webview/lib/I18n";
 import { cn } from "cn";
-import { RefreshCw } from "lucide-react";
+import { Coffee, RefreshCw } from "lucide-react";
 
 import type { LabelKey } from "@/dashboard/labelKeys";
-import type { DashboardAccountOption } from "@/dashboard/protocol";
+import type {
+  DashboardAccountOption,
+  KeepAwakeState,
+} from "@/dashboard/protocol";
 import { USAGE_RANGES } from "@/dashboard/protocol";
 import type { UsageRange } from "@/usage/types";
 
@@ -31,6 +34,8 @@ export const Header = ({
   onRangeChange,
   onRefresh,
   busy,
+  keepAwake,
+  onKeepAwakeChange,
   accountOptions,
   accountFilter,
   onAccountFilterChange,
@@ -39,6 +44,9 @@ export const Header = ({
   onRangeChange: (range: UsageRange) => void;
   onRefresh: () => void;
   busy: boolean;
+  /** Left out where the computer cannot be kept awake. */
+  keepAwake: KeepAwakeState | undefined;
+  onKeepAwakeChange: (enabled: boolean) => void;
   /** The choices of the account filter. It is left out until the logs are read. */
   accountOptions: DashboardAccountOption[] | undefined;
   accountFilter: string;
@@ -87,6 +95,23 @@ export const Header = ({
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
+        {keepAwake && (
+          <Button
+            variant={keepAwake.enabled ? "default" : "outline"}
+            onClick={() => onKeepAwakeChange(!keepAwake.enabled)}
+            aria-pressed={keepAwake.enabled}
+            title={t(
+              keepAwake.awake
+                ? "keepAwakeActive"
+                : keepAwake.enabled
+                  ? "keepAwakeWaiting"
+                  : "keepAwakeOff",
+            )}
+          >
+            <Coffee />
+            {t("keepAwake")}
+          </Button>
+        )}
         <Button
           variant="outline"
           size="icon"

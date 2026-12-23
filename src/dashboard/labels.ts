@@ -6,6 +6,14 @@ import type { LabelKey } from "@/dashboard/labelKeys";
 export const buildLabels = (): Record<LabelKey, string> => ({
   title: vscode.l10n.t("Claude Code Usage"),
   refresh: vscode.l10n.t("Refresh"),
+  keepAwake: vscode.l10n.t("Keep awake"),
+  keepAwakeOff: vscode.l10n.t(
+    "Keep this Mac awake while Claude Code is working, until you close the dashboard",
+  ),
+  keepAwakeWaiting: vscode.l10n.t(
+    "On, but Claude Code is not working, so this Mac can sleep",
+  ),
+  keepAwakeActive: vscode.l10n.t("Keeping this Mac awake for Claude Code"),
   range7d: vscode.l10n.t("7 days"),
   range30d: vscode.l10n.t("30 days"),
   range90d: vscode.l10n.t("90 days"),

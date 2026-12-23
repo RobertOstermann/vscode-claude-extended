@@ -87,6 +87,14 @@ export type DashboardUsage =
       accountFilter: string;
     };
 
+/** The state of the "Keep awake" button. */
+export type KeepAwakeState = {
+  /** Whether the user turned it on. */
+  enabled: boolean;
+  /** Whether the Mac is being kept awake right now. */
+  awake: boolean;
+};
+
 /** Texts of the dashboard, translated by the extension. `{0}` marks a value. */
 export type DashboardLabels = Record<LabelKey, string>;
 
@@ -99,7 +107,9 @@ export type HostMessage =
       range: UsageRange;
     }
   | { type: "accounts"; accounts: DashboardAccounts }
-  | { type: "usage"; usage: DashboardUsage };
+  | { type: "usage"; usage: DashboardUsage }
+  /** Only sent where the computer can be kept awake: on a Mac. */
+  | { type: "keepAwake"; state: KeepAwakeState };
 
 /** Messages from the webview to the extension. */
 export type WebviewMessage =
@@ -107,6 +117,7 @@ export type WebviewMessage =
   | { type: "refresh" }
   | { type: "setRange"; range: UsageRange }
   | { type: "setAccountFilter"; filter: string }
+  | { type: "setKeepAwake"; enabled: boolean }
   | { type: "switchAccount"; number: number }
   | { type: "signIn"; number: number }
   | { type: "addAccount" }
@@ -133,6 +144,8 @@ export const isWebviewMessage = (value: unknown): value is WebviewMessage => {
       return USAGE_RANGES.includes(message.range as UsageRange);
     case "setAccountFilter":
       return typeof message.filter === "string";
+    case "setKeepAwake":
+      return typeof message.enabled === "boolean";
     case "switchAccount":
     case "signIn":
       return typeof message.number === "number";

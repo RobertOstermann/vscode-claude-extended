@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [0.3.0] - 2026-12-22
+
+### Added
+
+- On a Mac, a **Keep awake** button in the usage dashboard. While it is on, the Mac does not go to sleep by itself as long as a Claude Code session is working. It is off until you click it, and closing the dashboard turns it off. In the bottom panel, hiding the dashboard also turns it off.
+
 ## [0.2.2] - 2026-12-10
 
 ### Removed

@@ -10,6 +10,7 @@ import type {
   DashboardAccounts,
   DashboardUsage,
   HostMessage,
+  KeepAwakeState,
 } from "@/dashboard/protocol";
 import { DEFAULT_RANGE } from "@/dashboard/protocol";
 import { ALL_ACCOUNTS } from "@/usage/attribution";
@@ -22,6 +23,12 @@ export const App = () => {
     undefined,
   );
   const [usage, setUsage] = useState<DashboardUsage>({ status: "loading" });
+
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  const [keepAwake, setKeepAwake] = useState<KeepAwakeState | undefined>(
+    undefined,
+  );
 
   useEffect(() => {
     const onMessage = (event: MessageEvent<HostMessage>): void => {
@@ -36,9 +43,13 @@ export const App = () => {
           break;
         case "accounts":
           setAccounts(message.accounts);
+          setNowMs(Date.now());
           break;
         case "usage":
           setUsage(message.usage);
+          break;
+        case "keepAwake":
+          setKeepAwake(message.state);
           break;
       }
     };
@@ -47,10 +58,9 @@ export const App = () => {
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  // Redraw every minute, so countdowns and ages keep moving
-  const [, setTick] = useState(0);
+  // Update the time every minute, so countdowns and ages keep moving
   useEffect(() => {
-    const timer = setInterval(() => setTick((tick) => tick + 1), 60_000);
+    const timer = setInterval(() => setNowMs(Date.now()), 60_000);
     return () => clearInterval(timer);
   }, []);
 
@@ -72,6 +82,10 @@ export const App = () => {
             postMessage({ type: "setRange", range: next });
           }}
           onRefresh={() => postMessage({ type: "refresh" })}
+          keepAwake={keepAwake}
+          onKeepAwakeChange={(enabled) =>
+            postMessage({ type: "setKeepAwake", enabled })
+          }
           accountOptions={
             usage.status === "ready" ? usage.accountOptions : undefined
           }
@@ -82,7 +96,7 @@ export const App = () => {
             postMessage({ type: "setAccountFilter", filter })
           }
         />
-        {accounts && <AccountsSection data={accounts} />}
+        {accounts && <AccountsSection data={accounts} nowMs={nowMs} />}
         <UsageSection usage={usage} />
       </main>
     </I18nContext>

@@ -22,6 +22,8 @@ import {
   isWebviewMessage,
   USAGE_RANGES,
 } from "@/dashboard/protocol";
+import { createKeepAwake } from "@/keepAwake/keepAwake";
+import { hasWorkingSession } from "@/keepAwake/sessions";
 import type { Poller } from "@/status/poller";
 import { summarize } from "@/usage/aggregate";
 import {
@@ -67,6 +69,7 @@ type Dependencies = {
 export const createDashboard = (deps: Dependencies): Dashboard => {
   const { context, poller, scanner, log } = deps;
   let panel: vscode.WebviewPanel | undefined;
+  let panelView: vscode.WebviewView | undefined;
   const targets = new Set<Target>();
   let records: UsageRecord[] | undefined;
   let owners = new Map<string, SessionOwner>();
@@ -83,6 +86,27 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
 
   const post = (message: HostMessage): void => {
     for (const { webview } of targets) void webview.postMessage(message);
+  };
+
+  /**
+   * Only on a Mac, and not in a remote window, where the extension runs on
+   * another computer than the one in front of the user.
+   */
+  const keepAwake =
+    process.platform === "darwin" && !vscode.env.remoteName
+      ? createKeepAwake({
+          hasWorkingSession: () => hasWorkingSession(config.claudeDirectory()),
+          onChange: (state) => post({ type: "keepAwake", state }),
+          log,
+        })
+      : undefined;
+
+  /**
+   * Closing the dashboard turns keep awake off. VS Code does not tell a closed
+   * bottom panel from one that shows another tab, so a hidden view is closed.
+   */
+  const stopKeepAwakeWhenClosed = (): void => {
+    if (!panel && !panelView?.visible) keepAwake?.setEnabled(false);
   };
 
   /** The accounts of cswap, as far as telling the sessions apart goes. */
@@ -171,6 +195,9 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
           locale: vscode.env.language,
           range,
         });
+        if (keepAwake) {
+          post({ type: "keepAwake", state: keepAwake.getState() });
+        }
         postAccounts();
         postUsage();
         void scan();
@@ -188,6 +215,9 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
         accountFilter = message.filter;
         void context.globalState.update(ACCOUNT_KEY, accountFilter);
         postUsage();
+        break;
+      case "setKeepAwake":
+        keepAwake?.setEnabled(message.enabled);
         break;
       case "switchAccount":
         void vscode.commands.executeCommand(
@@ -275,6 +305,7 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
     created.onDidDispose(() => {
       panel = undefined;
       onClosed();
+      stopKeepAwakeWhenClosed();
     });
     return created;
   };
@@ -284,11 +315,17 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
     PANEL_VIEW_ID,
     {
       resolveWebviewView: (view) => {
+        panelView = view;
         const { onShown, onClosed } = attach(view.webview);
         view.onDidChangeVisibility(() => {
           if (view.visible) onShown();
+          else stopKeepAwakeWhenClosed();
         });
-        view.onDidDispose(onClosed);
+        view.onDidDispose(() => {
+          if (panelView === view) panelView = undefined;
+          onClosed();
+          stopKeepAwakeWhenClosed();
+        });
       },
     },
     // The scan and the charts are not redone when the view is hidden
@@ -313,6 +350,7 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
       if (records) postUsage();
     },
     dispose: () => {
+      keepAwake?.dispose();
       panel?.dispose();
       viewProvider.dispose();
     },

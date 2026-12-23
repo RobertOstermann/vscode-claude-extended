@@ -6,6 +6,10 @@
 export const LABEL_KEYS = [
   "title",
   "refresh",
+  "keepAwake",
+  "keepAwakeOff",
+  "keepAwakeWaiting",
+  "keepAwakeActive",
   "range7d",
   "range30d",
   "range90d",

@@ -98,4 +98,4 @@ jobs:
       - name: Publish to Open VSX
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: npx --yes ovsx@1.4.0 publish claude-extended.vsix
+        run: npx --yes ovsx@1.5.0 publish claude-extended.vsix

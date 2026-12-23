@@ -51,6 +51,7 @@ Click the status bar item (or run **Claude Code Extended: Open Usage Dashboard**
 - Estimated cost, tokens, requests, and sessions for 7 days, 30 days, 90 days, or all time, for all accounts together or for one account. The account picker appears when you have more than one. Claude Code logs record the organization of each session, so accounts in the same organization share one choice, and sessions without a known owner (or from a removed account) appear under **Other sessions**.
 - A daily cost chart split by model, the cost by model, and a breakdown of input, output, and cache tokens.
 - Tabs with every model, every project, and your most expensive sessions. Click a column heading to sort it, use the pages for long lists, and use the search box to find a model, project, or session. The search is fuzzy, so a typo still finds it.
+- On a Mac, a **Keep awake** button. While it is on, the Mac does not go to sleep by itself as long as a Claude Code session is working. The screen can still turn off, and closing the lid still puts the Mac to sleep. Closing the dashboard turns it off, and so does hiding it in the bottom panel. The button is not there in remote windows.
 
 The numbers below the accounts come from the logs Claude Code writes on your computer (`~/.claude/projects`, or the folder in `CLAUDE_CONFIG_DIR` or the `claude-extended.claudeDirectory` setting). The extension only reads them, and nothing is sent anywhere. The cost is an estimate from the token counts and public per-token prices, for the models it knows. It is not your bill, and a subscription is not charged per token. A model without a known price is left out of the cost, and the dashboard says so.
 
@@ -105,7 +106,7 @@ Open the Command Palette and type **Claude Code Extended**.
 ## Notes
 
 - **Remote development.** The extension runs where your workspace runs (for example on an SSH host), and so does the `cswap` it uses. Install cswap there too.
-- **Privacy.** The extension reads the output of `cswap`, Claude Code's logs, and the account and usage reading in `~/.claude.json` and `~/.claude/usage-cache.json`. The extension itself sends nothing anywhere; `cswap` and Claude Code contact Anthropic to read your usage. Emails are shown in the tooltip and the picker. The log has command names, timings, and error messages, and no tokens.
+- **Privacy.** The extension reads the output of `cswap`, Claude Code's logs, which sessions are working (`~/.claude/sessions`, only while **Keep awake** is on), and the account and usage reading in `~/.claude.json` and `~/.claude/usage-cache.json`. The extension itself sends nothing anywhere; `cswap` and Claude Code contact Anthropic to read your usage. Emails are shown in the tooltip and the picker. The log has command names, timings, and error messages, and no tokens.
 - **Troubleshooting.** Run **Claude Code Extended: Show Output**.
 
 ## Contributing

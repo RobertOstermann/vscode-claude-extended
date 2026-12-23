@@ -132,5 +132,9 @@
   "Loading usage...": "正在加载用量...",
   "$(graph) Dashboard": "$(graph) 仪表板",
   "$(refresh) Refresh": "$(refresh) 刷新",
-  "$(arrow-swap) Switch account...": "$(arrow-swap) 切换账户..."
+  "$(arrow-swap) Switch account...": "$(arrow-swap) 切换账户...",
+  "Keep awake": "保持唤醒",
+  "Keep this Mac awake while Claude Code is working, until you close the dashboard": "在 Claude Code 工作时让这台 Mac 保持唤醒，直到您关闭仪表板",
+  "On, but Claude Code is not working, so this Mac can sleep": "已开启，但 Claude Code 未在工作，因此这台 Mac 可以睡眠",
+  "Keeping this Mac awake for Claude Code": "正在为 Claude Code 让这台 Mac 保持唤醒"
 }

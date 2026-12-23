@@ -22,15 +22,15 @@ export const SearchInput = ({
 }) => {
   const { t } = useI18n();
   const [draft, setDraft] = useState(value);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => clearTimeout(timerRef.current), []);
 
   const change = (next: string, immediately = false): void => {
     setDraft(next);
-    clearTimeout(timer.current);
+    clearTimeout(timerRef.current);
     if (immediately) onChange(next);
-    else timer.current = setTimeout(() => onChange(next), DEBOUNCE_MS);
+    else timerRef.current = setTimeout(() => onChange(next), DEBOUNCE_MS);
   };
 
   return (

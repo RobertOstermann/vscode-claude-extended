@@ -193,9 +193,9 @@ const AccountCard = ({
       </CardHeader>
       <CardContent className="space-y-4">
         {account.enterprise && <CostRows account={account} />}
-        {account.windows.map((window, index) => (
+        {account.windows.map((window) => (
           <WindowRow
-            key={`${window.id}-${index}`}
+            key={`${window.id}-${window.label}`}
             window={window}
             thresholds={thresholds}
             nowMs={nowMs}
@@ -297,9 +297,14 @@ const ProblemAlert = ({
   );
 };
 
-export const AccountsSection = ({ data }: { data: DashboardAccounts }) => {
+export const AccountsSection = ({
+  data,
+  nowMs,
+}: {
+  data: DashboardAccounts;
+  nowMs: number;
+}) => {
   const { t } = useI18n();
-  const nowMs = Date.now();
   return (
     <section className="space-y-3" aria-labelledby="accounts-heading">
       <div className="flex items-center justify-between">

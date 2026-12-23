@@ -132,5 +132,9 @@
   "Loading usage...": "Cargando uso...",
   "$(graph) Dashboard": "$(graph) Panel",
   "$(refresh) Refresh": "$(refresh) Actualizar",
-  "$(arrow-swap) Switch account...": "$(arrow-swap) Cambiar de cuenta..."
+  "$(arrow-swap) Switch account...": "$(arrow-swap) Cambiar de cuenta...",
+  "Keep awake": "Mantener activo",
+  "Keep this Mac awake while Claude Code is working, until you close the dashboard": "Mantener este Mac activo mientras Claude Code trabaja, hasta que cierres el panel",
+  "On, but Claude Code is not working, so this Mac can sleep": "Activado, pero Claude Code no está trabajando, así que este Mac puede entrar en reposo",
+  "Keeping this Mac awake for Claude Code": "Manteniendo este Mac activo para Claude Code"
 }

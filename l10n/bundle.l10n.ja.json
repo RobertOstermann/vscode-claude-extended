@@ -132,5 +132,9 @@
   "Loading usage...": "使用状況を読み込んでいます...",
   "$(graph) Dashboard": "$(graph) ダッシュボード",
   "$(refresh) Refresh": "$(refresh) 更新",
-  "$(arrow-swap) Switch account...": "$(arrow-swap) アカウントを切り替え..."
+  "$(arrow-swap) Switch account...": "$(arrow-swap) アカウントを切り替え...",
+  "Keep awake": "スリープを防止",
+  "Keep this Mac awake while Claude Code is working, until you close the dashboard": "ダッシュボードを閉じるまで、Claude Code の作業中はこの Mac をスリープさせません",
+  "On, but Claude Code is not working, so this Mac can sleep": "オンですが、Claude Code が作業していないため、この Mac はスリープできます",
+  "Keeping this Mac awake for Claude Code": "Claude Code のためにこの Mac のスリープを防止しています"
 }

@@ -1,7 +1,7 @@
 import { baseConfig } from "@ostermann/eslint-config";
+import { reactConfig } from "@ostermann/eslint-config/react";
 import { defineConfig, globalIgnores } from "eslint/config";
 import checkFilePlugin from "eslint-plugin-check-file";
-import importPlugin from "eslint-plugin-import";
 import simpleImportSortPlugin from "eslint-plugin-simple-import-sort";
 import tsdocPlugin from "eslint-plugin-tsdoc";
 
@@ -16,7 +16,7 @@ export default defineConfig(
     "test/fixtures",
   ]),
   {
-    extends: [baseConfig],
+    extends: [baseConfig, reactConfig],
   },
   {
     // VS Code extensions are not importable packages
@@ -34,18 +34,11 @@ export default defineConfig(
   },
   {
     plugins: {
-      import: importPlugin,
       tsdoc: tsdocPlugin,
       "simple-import-sort": simpleImportSortPlugin,
       "check-file": checkFilePlugin,
     },
     files: ["**/*.ts"],
-    settings: {
-      // This is not a React project, so there is nothing to detect
-      react: {
-        version: "19",
-      },
-    },
     languageOptions: {
       parserOptions: {
         projectService: true,
