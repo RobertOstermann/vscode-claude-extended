@@ -158,7 +158,7 @@ const AccountCard = ({
           <div className="min-w-0 space-y-1.5">
             <CardTitle className="flex items-center gap-2 text-sm">
               <span
-                aria-hidden={true}
+                aria-hidden
                 className={cn(
                   "size-2 shrink-0 rounded-full",
                   account.active ? "bg-success" : "bg-muted-foreground/40",

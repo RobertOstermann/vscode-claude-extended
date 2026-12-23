@@ -1,9 +1,6 @@
-import { baseConfig } from "@ostermann/eslint-config";
-import { reactConfig } from "@ostermann/eslint-config/react";
+import { baseConfig } from "@ostermann/config/eslint";
+import { reactConfig } from "@ostermann/config/eslint/react";
 import { defineConfig, globalIgnores } from "eslint/config";
-import checkFilePlugin from "eslint-plugin-check-file";
-import simpleImportSortPlugin from "eslint-plugin-simple-import-sort";
-import tsdocPlugin from "eslint-plugin-tsdoc";
 
 export default defineConfig(
   globalIgnores([
@@ -26,18 +23,6 @@ export default defineConfig(
     },
   },
   {
-    // Config files have to use a default export
-    files: ["vitest.config.ts"],
-    rules: {
-      "import/no-default-export": "off",
-    },
-  },
-  {
-    plugins: {
-      tsdoc: tsdocPlugin,
-      "simple-import-sort": simpleImportSortPlugin,
-      "check-file": checkFilePlugin,
-    },
     files: ["**/*.ts"],
     languageOptions: {
       parserOptions: {

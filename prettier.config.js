@@ -1,4 +1,4 @@
-import baseConfig from "@ostermann/prettier-config";
+import baseConfig from "@ostermann/config/prettier";
 
 /**
  * @type {import("prettier").Config &
@@ -7,11 +7,7 @@ import baseConfig from "@ostermann/prettier-config";
 const config = {
   ...baseConfig,
   /** Plugins */
-  plugins: [
-    "prettier-plugin-ignored",
-    "prettier-plugin-jsdoc",
-    "prettier-plugin-packagejson",
-  ],
+  plugins: [...baseConfig.plugins, "prettier-plugin-jsdoc"],
   // Jsdoc setup
   jsdocCapitalizeDescription: false,
   jsdocSeparateReturnsFromParam: true,

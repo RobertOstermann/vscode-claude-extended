@@ -13,7 +13,7 @@ A public VS Code extension (`claude-extended`, publisher `RobertOstermann`) that
 - `npm run ts:check`: type check with TypeScript 7 (`tsc --noEmit`), for the extension and for `webview/` (its own `tsconfig.json`, with the DOM types).
 - `npm run lint` / `npm run fix`: ESLint (Prettier runs through ESLint).
 - `npm run codegen:translations`: regenerate `l10n/bundle.l10n.json` after changing a `vscode.l10n.t()` string. `npm run codegen:translations:generate` fills in other locales (uses the `claude` CLI). `npm run validate:translations` checks them.
-- `npm run checks`: the same checks as the PR workflow (types, lint, tests, translations, build, audit). Run it before finishing work. `-- --fix` fixes what it can.
+- `npm run checks`: the same checks as the PR workflow (types, lint, tests, translations, build), except the audit (`npm run audit`). The list is in `config/checks.config.ts`. Run it before finishing work. `-- --fix` fixes what it can.
 - `npx @vscode/vsce package`: build a `.vsix` for local testing.
 
 - `npm test`: unit tests (Vitest). `npm run test:watch` re-runs on change.
@@ -40,7 +40,7 @@ The UI (status bar item, quick pick, terminals) is checked by hand in the develo
 - Use npm only (`save-exact` is on, so versions are pinned). Node is pinned in `.nvmrc`.
 - Imports from `src` use the `@/` alias. Same-folder relative imports are allowed.
 - No default exports (except config files). File names are camelCase.
-- Only `zod` is a runtime dependency, and it gets bundled. Everything else is a dev dependency. That includes the dashboard's React, Base UI, and Tailwind packages, which are bundled into `dist/webview/`. The TanStack ESLint plugins stay installed only because they are peers of `@ostermann/eslint-config` (its `reactConfig` imports the Query one). Do not use them.
+- Only `zod` is a runtime dependency, and it gets bundled. Everything else is a dev dependency. That includes the dashboard's React, Base UI, and Tailwind packages, which are bundled into `dist/webview/`. ESLint's and Prettier's plugins come with `@ostermann/config`.
 - Files with JSX are PascalCase (`StatCards.tsx`), as the ESLint config wants. Other files are camelCase.
 - The dashboard colors come from VS Code theme variables (`--vscode-*`, mapped to shadcn tokens in `webview/styles.css`), never fixed colors. The page's Content Security Policy has no `unsafe-inline`: do not use `style="..."` in HTML strings or `dangerouslySetInnerHTML`. React's `style` prop is fine. TanStack Charts still writes one `style` attribute on its SVG, which the browser blocks (a warning in the webview's developer tools): `webview/styles.css` has the same rule, so nothing is lost.
 - Never call the Anthropic API from the extension. Only run `cswap list --json`, the other cswap commands, and `claude -p /usage` when the reading is old (`src/usage/claudeRefresh.ts`), and `caffeinate` (`src/keepAwake/keepAwake.ts`), using `execFile` or `spawn` (no shell). The extension may also read Claude Code's files on disk, read-only: the logs, the status of its sessions (`sessions/<pid>.json`, never the `.key` files next to them), and its own usage reading (`.claude.json` and `usage-cache.json`, see `src/usage/claudeCache.ts`), which it falls back to when cswap fails. Nothing from them leaves the computer, and nothing is logged beyond counts.

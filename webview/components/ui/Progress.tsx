@@ -42,7 +42,7 @@ export const Progress = ({
     </BaseProgress.Track>
     {marker !== undefined && (
       <span
-        aria-hidden={true}
+        aria-hidden
         className="absolute -top-0.5 h-3 w-0.5 rounded-full bg-foreground/70"
         style={{ left: `calc(${Math.min(100, Math.max(0, marker))}% - 1px)` }}
       />

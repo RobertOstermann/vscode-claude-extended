@@ -38,5 +38,4 @@ jobs:
       - name: Audit
         run: npm run audit
         env:
-          # Keep in sync with `scripts/code-checks.ts`
           IGNORED_VULNERABILITIES: ""

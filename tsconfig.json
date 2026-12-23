@@ -39,6 +39,6 @@
     /* Type safety */
     "noUncheckedIndexedAccess": true
   },
-  "include": ["src", "scripts", "test/**/*.ts", "vitest.config.ts"],
+  "include": ["src", "scripts", "config", "test/**/*.ts", "vitest.config.ts"],
   "exclude": ["node_modules", "dist", ".claude", "webview"]
 }

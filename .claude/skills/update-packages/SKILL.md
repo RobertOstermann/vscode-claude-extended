@@ -70,10 +70,9 @@ Sort the list into batches and show the plan to the user before installing anyth
 Update **families together**, because their packages are released or tested as a set:
 
 - `react`, `react-dom` (always the same version), `@types/react`, `@types/react-dom`
-- `eslint`, `@eslint/js` (same major), `@ostermann/eslint-config`, `typescript-eslint`, and the plugins the config lists as peers
-- `prettier`, `@ostermann/prettier-config`, `prettier-plugin-*`, `eslint-plugin-prettier`, `eslint-config-prettier`
+- `eslint`, `prettier`, `@ostermann/config`
 
-`@ostermann/eslint-config` decides which ESLint plugins are installed, the unused TanStack ones included. Before moving it, compare its peers with `package.json` (`npm view @ostermann/eslint-config@<version> peerDependencies`). A new version can swap plugins: add the new peers as exact dev dependencies, and remove a plugin only if the config no longer lists it and `eslint.config.js` doesn't import it. That swap can also unblock an eslint major that an old plugin was holding back, so look at the family as a whole before calling eslint blocked. `eslint.config.js` imports some plugins directly and has to move with them.
+`@ostermann/config` brings the ESLint and Prettier plugins, at exact versions. Before a new eslint or prettier major, check its peer ranges (`npm view @ostermann/config@<version> peerDependencies`).
 
 For each major, read what changed before installing: the package's changelog, GitHub release notes (`gh release list -R <owner>/<repo>`, `gh release view <tag> -R <owner>/<repo>`), or migration guide. Note the breaking changes that touch this repo, then `grep` for the affected APIs in `src/`, `webview/`, `test/`, `scripts/`, and the config files. If a major needs a large or risky migration (a rewrite across many files, a changed behavior that only shows in the running extension), don't do it silently. Ask the user whether to include it, or leave it out and list it as deferred, with what it would take.
 
@@ -112,8 +111,6 @@ npm run audit
 
 Plain `npm audit fix` only, never `--force`, which can install breaking majors (including typescript) on its own. `npm run audit` prints a summary of what's left, and the PR workflow fails on it. For each remaining advisory, say in the summary which package it's in, whether it's direct or transitive, whether it ships to users or is dev-only, and what would fix it (a major you deferred, an upstream release that doesn't exist yet). Don't add an `overrides` entry, or an ID to `IGNORED_VULNERABILITIES`, unless the user agrees to it.
 
-`package.json` already has one `overrides` entry: `minimatch` under `eslint-plugin-tsdoc`. When `eslint-plugin-tsdoc` or its `@typescript-eslint/utils` moves, check with `npm ls minimatch` and `npm audit` whether it's still needed, and propose removing it in the summary if not.
-
 ## 6. Make the code changes
 
 Run the checks and fix what they find:
@@ -129,7 +126,7 @@ npm run build
 
 `npm run fix` rewrites files across the repo. If the user had uncommitted changes, run `npx eslint --fix <files>` on the files that were clean instead, so their work isn't reformatted.
 
-Run these instead of `npm run checks`: they are the same checks, but `checks` stops at an interactive prompt on a warning or failure.
+`npm run checks` runs the same checks in parallel, apart from the audit.
 
 Fix failures in the code, following the repo's conventions, rather than suppressing them. Don't add `// @ts-expect-error`, `eslint-disable`, or `as any` to get a new version through, and don't pin a package back to dodge a fix you could make. If a failure can't be fixed properly, revert that one package to its old version, record why in the summary, and keep the rest.
 
@@ -146,10 +143,10 @@ Also check for these, depending on what changed:
 - **`@tanstack/charts`:** `webview/styles.css` repeats the inline `style` the library writes on its SVG, because the Content Security Policy blocks it, and sets its `--ts-chart-*` variables. Check in the new version's source that both still match.
 - **Any dashboard package:** the page's Content Security Policy has no `unsafe-inline`. A version that starts injecting `<style>` tags or `style="..."` strings builds fine and then renders wrong. Don't loosen the policy in `src/dashboard/html.ts` for it.
 - **`@tailwindcss/cli`:** it brings its own `tailwindcss`, which `webview/styles.css` imports and `eslint-plugin-better-tailwindcss` reads. Run `npm ls tailwindcss` and check there is a single version, matching the CLI.
-- **`chalk`, `commander`, `cli-spinners`, `@inquirer/prompts`, `tsx`, `jsonschema`:** used by `scripts/`, which ESLint ignores. Run `npm run checks -- --help` and, if the package is used there, the script in `scripts/` that uses it. Don't run `codegen:translations:generate` for this: it calls the `claude` CLI and rewrites the locale files.
+- **`chalk`, `commander`, `tsx`, `jsonschema`:** used by `scripts/`, which ESLint ignores. Run the script in `scripts/` that uses it. Don't run `codegen:translations:generate` for this: it calls the `claude` CLI and rewrites the locale files.
 - **New lint rules from a plugin update:** if the autofix changed many files in one mechanical way, mention it in the summary so the reviewer knows the diff is mostly autofix. If a new rule flags a lot of code that the repo's conventions treat as fine, ask before turning it off in `eslint.config.js`.
 - **Changed texts:** if a fix touched a `vscode.l10n.t()` string, run `npm run codegen:translations`.
-- **Documented versions:** `.claude/CLAUDE.md` names some libraries by major (`React 19`, `Tailwind 4`, `TypeScript 7`) and says why the TanStack ESLint plugins are installed. Update whatever the new versions made wrong.
+- **Documented versions:** `.claude/CLAUDE.md` names some libraries by major (`React 19`, `Tailwind 4`, `TypeScript 7`). Update whatever the new versions made wrong.
 
 Before you finish, look for stray `console.*` calls you added while debugging.
 
