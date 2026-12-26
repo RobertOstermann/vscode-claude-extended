@@ -58,6 +58,21 @@ export const RankTable = ({
 
   const columns = useMemo<DataTableColumnDef<RankRow>[]>(
     () => [
+      ...(hasProject
+        ? [
+            columnHelper.accessor((row) => row.project ?? "", {
+              id: "project",
+              header: t("project"),
+              sortFn: "text",
+              meta: { className: "w-40" },
+              cell: ({ row }) => (
+                <p className="truncate" title={row.original.project}>
+                  {row.original.project}
+                </p>
+              ),
+            }),
+          ]
+        : []),
       columnHelper.accessor("name", {
         id: "name",
         header: nameLabel,
@@ -75,21 +90,6 @@ export const RankTable = ({
           </div>
         ),
       }),
-      ...(hasProject
-        ? [
-            columnHelper.accessor((row) => row.project ?? "", {
-              id: "project",
-              header: t("project"),
-              sortFn: "text",
-              meta: { className: "w-40" },
-              cell: ({ row }) => (
-                <p className="truncate" title={row.original.project}>
-                  {row.original.project}
-                </p>
-              ),
-            }),
-          ]
-        : []),
       // Not shown (it is in the name cell), but searched
       columnHelper.accessor((row) => row.detail ?? "", {
         id: "detail",
