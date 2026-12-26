@@ -97,7 +97,13 @@ export const Header = ({
         </ToggleGroup>
         {keepAwake && (
           <Button
-            variant={keepAwake.enabled ? "default" : "outline"}
+            variant={keepAwake.awake ? "default" : "outline"}
+            // On, but waiting for Claude Code to work: outlined, not filled
+            className={cn(
+              keepAwake.enabled &&
+                !keepAwake.awake &&
+                "border-primary bg-primary/15 hover:bg-primary/25",
+            )}
             onClick={() => onKeepAwakeChange(!keepAwake.enabled)}
             aria-pressed={keepAwake.enabled}
             title={t(

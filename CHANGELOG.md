@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [0.3.1] - 2026-12-25
+
+### Changed
+
+- The **Keep awake** button shows whether the Mac is being kept awake right now. It is filled while a Claude Code session is working, and only outlined while it is on but waiting for one, when the Mac can sleep.
+
 ## [0.3.0] - 2026-12-22
 
 ### Added
