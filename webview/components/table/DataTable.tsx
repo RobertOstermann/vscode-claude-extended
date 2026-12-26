@@ -25,6 +25,8 @@ type DataTableProps<TData extends RowData> = {
   features?: DataTableFeatureOptions;
   /** How the rows start out sorted. */
   initialSorting?: SortingState;
+  /** Classes of the `<table>`, for example a wider minimum width. */
+  tableClassName?: string | undefined;
 };
 
 /**
@@ -39,6 +41,7 @@ export const DataTable = <TData extends RowData>({
   title,
   features = {},
   initialSorting,
+  tableClassName,
 }: DataTableProps<TData>) => {
   const { table, isPaginated, ...state } = useDataTableState({
     columns,
@@ -86,7 +89,7 @@ export const DataTable = <TData extends RowData>({
           className="overflow-auto rounded-md border"
           style={{ minHeight: lockedHeight, maxHeight: MAX_TABLE_HEIGHT }}
         >
-          <DataTableRows table={table} />
+          <DataTableRows table={table} className={tableClassName} />
         </div>
         {isPaginated && (
           <Pagination table={table} pageSizeOptions={PAGE_SIZE_OPTIONS} />

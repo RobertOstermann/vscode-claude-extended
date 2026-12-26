@@ -5,8 +5,14 @@ import { join } from "path";
 import { createInterface } from "readline";
 
 import { toErrorMessage } from "@/common/errors";
-import { dedupeRecords, parseLogLine, parseSessionOwner } from "@/usage/parse";
-import type { SessionOwner, UsageRecord } from "@/usage/types";
+import {
+  dedupeRecords,
+  parseLogLine,
+  parseSessionOwner,
+  parseSessionTitle,
+  pickTitles,
+} from "@/usage/parse";
+import type { SessionOwner, SessionTitle, UsageRecord } from "@/usage/types";
 
 /**
  * Reads the usage that Claude Code logs on this computer, in
@@ -29,7 +35,11 @@ export const resolveClaudeDirectory = (
   return env.CLAUDE_CONFIG_DIR?.trim() || join(home, ".claude");
 };
 
-type FileContents = { records: UsageRecord[]; owners: SessionOwner[] };
+type FileContents = {
+  records: UsageRecord[];
+  owners: SessionOwner[];
+  titles: SessionTitle[];
+};
 
 type CachedFile = FileContents & { mtimeMs: number; size: number };
 
@@ -39,6 +49,8 @@ export type ScanResult = {
   records: UsageRecord[];
   /** Who each session ran as, by session id. */
   owners: Map<string, SessionOwner>;
+  /** What each session is called, by session id. */
+  titles: Map<string, string>;
 };
 
 /** How many files are read at the same time. */
@@ -91,6 +103,7 @@ const readFile = async (
 ): Promise<FileContents> => {
   const records: UsageRecord[] = [];
   const owners: SessionOwner[] = [];
+  const titles: SessionTitle[] = [];
   const lines = createInterface({
     input: createReadStream(path, { encoding: "utf8" }),
     crlfDelay: Infinity,
@@ -102,9 +115,19 @@ const readFile = async (
       continue;
     }
     const owner = parseSessionOwner(line);
-    if (owner) owners.push(owner);
+    if (owner) {
+      owners.push(owner);
+      continue;
+    }
+    const title = parseSessionTitle(line);
+    if (title) titles.push(title);
   }
-  return { records: dedupeRecords(records), owners };
+  // A title is written again and again: keep one for each session
+  return {
+    records: dedupeRecords(records),
+    owners,
+    titles: [...pickTitles(titles).values()],
+  };
 };
 
 /** Reads the logs, and only reads again the files that changed. */
@@ -165,10 +188,15 @@ export const createUsageScanner = (options: {
         .flatMap((file) => file.owners)
         .map((owner) => [owner.sessionId, owner]),
     );
+    const titles = new Map(
+      [...pickTitles([...cache.values()].flatMap((file) => file.titles))].map(
+        ([sessionId, { title }]) => [sessionId, title],
+      ),
+    );
     options.log?.(
       `Read ${readCount} of ${files.length} usage logs in ${Date.now() - startedAt} ms (${records.length} requests).`,
     );
-    return { records, owners };
+    return { records, owners, titles };
   };
 
   return {

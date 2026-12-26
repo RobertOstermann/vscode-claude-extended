@@ -31,6 +31,20 @@ const record = (overrides: Partial<UsageRecord> = {}): UsageRecord => ({
 });
 
 describe("summarize", () => {
+  it("names the sessions that have a title", () => {
+    const summary = summarize(
+      [record(), record({ sessionId: "s2" })],
+      "7d",
+      nowMs,
+      new Map([["s1", "Fix the build"]]),
+    );
+    expect(
+      Object.fromEntries(
+        summary.sessions.map((session) => [session.sessionId, session.title]),
+      ),
+    ).toEqual({ s1: "Fix the build", s2: undefined });
+  });
+
   it("adds up tokens, requests, and cost", () => {
     const summary = summarize([record(), record()], "7d", nowMs);
     expect(summary.totals.requests).toBe(2);

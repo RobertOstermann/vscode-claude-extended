@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { dedupeRecords, parseLogLine } from "@/usage/parse";
+import {
+  dedupeRecords,
+  parseLogLine,
+  parseSessionTitle,
+  pickTitles,
+} from "@/usage/parse";
 
 const line = (overrides: Record<string, unknown> = {}, usage = {}): string =>
   JSON.stringify({
@@ -102,5 +107,33 @@ describe("dedupeRecords", () => {
     const result = dedupeRecords([partial, complete, partial, other]);
     expect(result).toHaveLength(2);
     expect(result.find((r) => r.key === complete.key)?.tokens.output).toBe(160);
+  });
+});
+
+describe("parseSessionTitle", () => {
+  const generated = (aiTitle: string): string =>
+    JSON.stringify({ type: "ai-title", sessionId: "s1", aiTitle });
+  const custom = (customTitle: string): string =>
+    JSON.stringify({ type: "custom-title", sessionId: "s1", customTitle });
+
+  it("reads generated and custom titles, and skips other lines", () => {
+    expect(parseSessionTitle(generated(" Fix the build "))).toEqual({
+      sessionId: "s1",
+      title: "Fix the build",
+      custom: false,
+    });
+    expect(parseSessionTitle(custom("Release"))?.custom).toBe(true);
+    expect(parseSessionTitle(generated("  "))).toBeUndefined();
+    expect(parseSessionTitle(line())).toBeUndefined();
+    expect(parseSessionTitle('not json "ai-title"')).toBeUndefined();
+  });
+
+  it("picks the latest title, and a custom one over a generated one", () => {
+    const pick = (...lines: string[]) =>
+      pickTitles(lines.map((text) => parseSessionTitle(text)!)).get("s1")
+        ?.title;
+    expect(pick(generated("a"), generated("b"))).toBe("b");
+    expect(pick(custom("mine"), generated("b"))).toBe("mine");
+    expect(pick(custom("mine"), custom("newer"))).toBe("newer");
   });
 });

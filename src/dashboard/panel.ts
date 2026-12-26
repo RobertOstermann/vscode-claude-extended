@@ -73,6 +73,7 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
   const targets = new Set<Target>();
   let records: UsageRecord[] | undefined;
   let owners = new Map<string, SessionOwner>();
+  let titles = new Map<string, string>();
   let scannedAtMs = 0;
   let scanning = false;
 
@@ -159,6 +160,7 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
           filterByAccount(records, owners, accounts, filter),
           range,
           Date.now(),
+          titles,
         ),
         scannedAtMs,
         accountOptions: options,
@@ -173,7 +175,7 @@ export const createDashboard = (deps: Dependencies): Dashboard => {
     scanning = true;
     if (!records) postUsage();
     try {
-      ({ records, owners } = await scanner.scan());
+      ({ records, owners, titles } = await scanner.scan());
       scannedAtMs = Date.now();
       postUsage();
       postAccounts();

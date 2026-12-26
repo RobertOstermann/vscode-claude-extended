@@ -62,6 +62,7 @@ export const buildLabels = (): Record<LabelKey, string> => ({
   model: vscode.l10n.t("Model"),
   project: vscode.l10n.t("Project"),
   session: vscode.l10n.t("Session"),
+  untitledSession: vscode.l10n.t("Untitled session"),
   cost: vscode.l10n.t("Cost"),
   lastActive: vscode.l10n.t("Last active"),
   noUsage: vscode.l10n.t("No usage in this period."),

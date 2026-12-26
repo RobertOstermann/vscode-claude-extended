@@ -89,6 +89,7 @@ export const summarize = (
   records: readonly UsageRecord[],
   range: UsageRange,
   nowMs: number,
+  titles: ReadonlyMap<string, string> = new Map(),
 ): UsageSummary => {
   const today = startOfDay(nowMs);
   const first =
@@ -145,6 +146,7 @@ export const summarize = (
     const session = getOrCreate(sessions, record.sessionId, () => ({
       ...emptyTotals(),
       sessionId: record.sessionId,
+      title: titles.get(record.sessionId),
       project: record.project,
       firstMs: record.timestampMs,
       lastMs: record.timestampMs,

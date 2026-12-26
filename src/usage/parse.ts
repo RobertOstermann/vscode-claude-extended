@@ -1,5 +1,10 @@
 import { tryParseJson } from "@/common/json";
-import type { SessionOwner, TokenCounts, UsageRecord } from "@/usage/types";
+import type {
+  SessionOwner,
+  SessionTitle,
+  TokenCounts,
+  UsageRecord,
+} from "@/usage/types";
 
 /** Pure parsing of Claude Code log lines. This does not import `vscode`. */
 
@@ -94,6 +99,40 @@ export const parseSessionOwner = (line: string): SessionOwner | undefined => {
     return undefined;
   }
   return { sessionId, accountUuid, organizationUuid };
+};
+
+/**
+ * Reads an `ai-title` or `custom-title` line: what a session is called. Returns
+ * undefined for every other line.
+ */
+export const parseSessionTitle = (line: string): SessionTitle | undefined => {
+  if (!line.includes('-title"')) return undefined;
+  const entry = tryParseJson(line);
+  if (!isObject(entry)) return undefined;
+  const custom = entry.type === "custom-title";
+  if (!custom && entry.type !== "ai-title") return undefined;
+  const title = custom ? entry.customTitle : entry.aiTitle;
+  const { sessionId } = entry;
+  if (typeof sessionId !== "string" || typeof title !== "string") {
+    return undefined;
+  }
+  return title.trim() ? { sessionId, title: title.trim(), custom } : undefined;
+};
+
+/**
+ * One title for each session: the latest one, where a title the user gave beats
+ * a generated one.
+ */
+export const pickTitles = (
+  titles: Iterable<SessionTitle>,
+): Map<string, SessionTitle> => {
+  const bySession = new Map<string, SessionTitle>();
+  for (const title of titles) {
+    if (title.custom || !bySession.get(title.sessionId)?.custom) {
+      bySession.set(title.sessionId, title);
+    }
+  }
+  return bySession;
 };
 
 /**

@@ -20,6 +20,8 @@ import type { UsageTotals } from "@/usage/types";
 export type RankRow = {
   key: string;
   name: string;
+  /** The folder a session ran in, in its own column. */
+  project?: string | undefined;
   detail?: string | undefined;
   totals: UsageTotals;
   /** When the group was last used, for sessions. */
@@ -38,6 +40,7 @@ export const RankTable = ({
   searchLabel,
   title,
   pagination = true,
+  tableClassName,
 }: {
   rows: RankRow[];
   nameLabel: string;
@@ -45,10 +48,13 @@ export const RankTable = ({
   searchLabel: string;
   title?: string;
   pagination?: boolean;
+  tableClassName?: string;
 }) => {
   const { t, locale } = useI18n();
   const highest = Math.max(0, ...rows.map((row) => row.totals.costUsd));
   const hasLastActive = rows.some((row) => row.lastMs !== undefined);
+
+  const hasProject = rows.some((row) => row.project !== undefined);
 
   const columns = useMemo<DataTableColumnDef<RankRow>[]>(
     () => [
@@ -58,7 +64,9 @@ export const RankTable = ({
         sortFn: "text",
         cell: ({ row }) => (
           <div className="min-w-0">
-            <p className="truncate font-medium">{row.original.name}</p>
+            <p className="truncate font-medium" title={row.original.name}>
+              {row.original.name}
+            </p>
             {row.original.detail && (
               <p className="truncate text-[11px] text-muted-foreground">
                 {row.original.detail}
@@ -67,6 +75,21 @@ export const RankTable = ({
           </div>
         ),
       }),
+      ...(hasProject
+        ? [
+            columnHelper.accessor((row) => row.project ?? "", {
+              id: "project",
+              header: t("project"),
+              sortFn: "text",
+              meta: { className: "w-40" },
+              cell: ({ row }) => (
+                <p className="truncate" title={row.original.project}>
+                  {row.original.project}
+                </p>
+              ),
+            }),
+          ]
+        : []),
       // Not shown (it is in the name cell), but searched
       columnHelper.accessor((row) => row.detail ?? "", {
         id: "detail",
@@ -120,12 +143,13 @@ export const RankTable = ({
         ),
       }),
     ],
-    [nameLabel, hasLastActive, t, locale, highest],
+    [nameLabel, hasProject, hasLastActive, t, locale, highest],
   );
 
   return (
     <DataTable
       title={title}
+      tableClassName={tableClassName}
       columns={columns}
       data={rows}
       features={{ filter: searchLabel, pagination }}

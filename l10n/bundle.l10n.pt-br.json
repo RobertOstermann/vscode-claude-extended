@@ -24,6 +24,10 @@
   "Weekly": "Semanal",
   "Claude Code Usage": "Uso do Claude Code",
   "Refresh": "Atualizar",
+  "Keep awake": "Manter ativo",
+  "Keep this Mac awake while Claude Code is working, until you close the dashboard": "Manter este Mac ativo enquanto o Claude Code trabalha, até você fechar o painel",
+  "On, but Claude Code is not working, so this Mac can sleep": "Ativado, mas o Claude Code não está trabalhando, então este Mac pode entrar em repouso",
+  "Keeping this Mac awake for Claude Code": "Mantendo este Mac ativo para o Claude Code",
   "7 days": "7 dias",
   "30 days": "30 dias",
   "90 days": "90 dias",
@@ -67,6 +71,7 @@
   "Sessions by cost": "Sessões por custo",
   "Model": "Modelo",
   "Project": "Projeto",
+  "Untitled session": "Sessão sem título",
   "Cost": "Custo",
   "Last active": "Última atividade",
   "No usage in this period.": "Nenhum uso neste período.",
@@ -132,9 +137,5 @@
   "Loading usage...": "Carregando uso...",
   "$(graph) Dashboard": "$(graph) Painel",
   "$(refresh) Refresh": "$(refresh) Atualizar",
-  "$(arrow-swap) Switch account...": "$(arrow-swap) Trocar de conta...",
-  "Keep awake": "Manter ativo",
-  "Keep this Mac awake while Claude Code is working, until you close the dashboard": "Manter este Mac ativo enquanto o Claude Code trabalha, até você fechar o painel",
-  "On, but Claude Code is not working, so this Mac can sleep": "Ativado, mas o Claude Code não está trabalhando, então este Mac pode entrar em repouso",
-  "Keeping this Mac awake for Claude Code": "Mantendo este Mac ativo para o Claude Code"
+  "$(arrow-swap) Switch account...": "$(arrow-swap) Trocar de conta..."
 }

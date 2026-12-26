@@ -24,6 +24,10 @@
   "Weekly": "週間",
   "Claude Code Usage": "Claude Code の使用状況",
   "Refresh": "更新",
+  "Keep awake": "スリープを防止",
+  "Keep this Mac awake while Claude Code is working, until you close the dashboard": "ダッシュボードを閉じるまで、Claude Code の作業中はこの Mac をスリープさせません",
+  "On, but Claude Code is not working, so this Mac can sleep": "オンですが、Claude Code が作業していないため、この Mac はスリープできます",
+  "Keeping this Mac awake for Claude Code": "Claude Code のためにこの Mac のスリープを防止しています",
   "7 days": "7 日間",
   "30 days": "30 日間",
   "90 days": "90 日間",
@@ -67,6 +71,7 @@
   "Sessions by cost": "コスト順のセッション",
   "Model": "モデル",
   "Project": "プロジェクト",
+  "Untitled session": "無題のセッション",
   "Cost": "コスト",
   "Last active": "最終利用",
   "No usage in this period.": "この期間の使用はありません。",
@@ -132,9 +137,5 @@
   "Loading usage...": "使用状況を読み込んでいます...",
   "$(graph) Dashboard": "$(graph) ダッシュボード",
   "$(refresh) Refresh": "$(refresh) 更新",
-  "$(arrow-swap) Switch account...": "$(arrow-swap) アカウントを切り替え...",
-  "Keep awake": "スリープを防止",
-  "Keep this Mac awake while Claude Code is working, until you close the dashboard": "ダッシュボードを閉じるまで、Claude Code の作業中はこの Mac をスリープさせません",
-  "On, but Claude Code is not working, so this Mac can sleep": "オンですが、Claude Code が作業していないため、この Mac はスリープできます",
-  "Keeping this Mac awake for Claude Code": "Claude Code のためにこの Mac のスリープを防止しています"
+  "$(arrow-swap) Switch account...": "$(arrow-swap) アカウントを切り替え..."
 }

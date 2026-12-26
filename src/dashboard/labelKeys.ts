@@ -58,6 +58,7 @@ export const LABEL_KEYS = [
   "model",
   "project",
   "session",
+  "untitledSession",
   "cost",
   "lastActive",
   "noUsage",

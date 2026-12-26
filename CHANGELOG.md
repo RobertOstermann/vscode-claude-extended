@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [0.4.0] - 2026-12-26
+
+### Added
+
+- The **Sessions by cost** table of the usage dashboard names each session by its title, the one you gave it or the one Claude Code generated, and has the project in its own column. You can search by either.
+
 ## [0.3.1] - 2026-12-25
 
 ### Changed

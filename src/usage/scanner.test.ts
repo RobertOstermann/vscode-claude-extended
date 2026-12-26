@@ -101,6 +101,17 @@ describe("createUsageScanner", () => {
     });
   });
 
+  it("reads what each session is called", async () => {
+    const title = JSON.stringify({
+      type: "ai-title",
+      sessionId: "s1",
+      aiTitle: "Fix the build",
+    });
+    await writeFile(file("a.jsonl"), [title, request("1", 10)].join("\n"));
+    const scanner = createUsageScanner({ getDirectory: () => directory });
+    expect((await scanner.scan()).titles.get("s1")).toBe("Fix the build");
+  });
+
   it("counts a request that is in two logs once", async () => {
     await writeFile(file("a.jsonl"), request("1", 10));
     await writeFile(file("b.jsonl"), request("1", 10));

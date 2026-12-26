@@ -23,6 +23,7 @@ type Props<TData extends RowData> = {
    * change, which is what draws the rows again.
    */
   table: TanstackTableInstance<DataTableFeatures, TData>;
+  className?: string | undefined;
 };
 
 /**
@@ -32,13 +33,14 @@ type Props<TData extends RowData> = {
  */
 export const DataTableRows = <TData extends RowData>({
   table,
+  className,
 }: Props<TData>) => {
   const { t } = useI18n();
   const rows = table.getRowModel().rows;
   const columnCount = table.getVisibleLeafColumns().length;
 
   return (
-    <Table className="relative table-fixed min-w-[36rem]">
+    <Table className={cn("relative table-fixed min-w-[36rem]", className)}>
       <TableHeader className="sticky top-0 z-10 bg-muted">
         {table.getHeaderGroups().map((headerGroup) => (
           <TableRow key={headerGroup.id} className="hover:bg-transparent">

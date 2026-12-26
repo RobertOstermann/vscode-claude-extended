@@ -123,9 +123,11 @@ export const SessionsTable = ({ summary }: { summary: UsageSummary }) => {
       nameLabel={t("session")}
       searchLabel={t("searchSessions")}
       title={t("topSessions")}
+      tableClassName="min-w-[56rem]"
       rows={summary.sessions.map((session) => ({
         key: session.sessionId,
-        name: session.project,
+        name: session.title ?? t("untitledSession"),
+        project: session.project,
         detail: session.models.map(formatModelName).join(", "),
         totals: session,
         lastMs: session.lastMs,

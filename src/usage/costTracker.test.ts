@@ -39,6 +39,7 @@ describe("createCostTracker", () => {
     const organization = list.accounts[1]!.organizationUuid!;
     const { tracker } = setup(async () => ({
       records: [record],
+      titles: new Map(),
       owners: new Map([
         [
           "s1",
@@ -57,6 +58,7 @@ describe("createCostTracker", () => {
   it("works out the total without a list", async () => {
     const { tracker } = setup(async () => ({
       records: [record],
+      titles: new Map(),
       owners: new Map(),
     }));
     const costs = await tracker.compute(undefined);

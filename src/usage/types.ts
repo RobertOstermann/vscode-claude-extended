@@ -29,6 +29,14 @@ export type SessionOwner = {
   organizationUuid: string;
 };
 
+/** A title of a session, from an `ai-title` or `custom-title` entry. */
+export type SessionTitle = {
+  sessionId: string;
+  title: string;
+  /** The user named the session, which beats a generated title. */
+  custom: boolean;
+};
+
 /** What the usage of a group of requests adds up to. */
 export type UsageTotals = TokenCounts & {
   requests: number;
@@ -54,6 +62,8 @@ export type ProjectUsage = UsageTotals & { project: string };
 
 export type SessionUsage = UsageTotals & {
   sessionId: string;
+  /** What the session is called, when its log has a title. */
+  title?: string | undefined;
   project: string;
   firstMs: number;
   lastMs: number;
