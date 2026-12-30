@@ -114,7 +114,7 @@ the API. The Zod schema should accept unknown `usageError` values as strings.
   - The translation scripts in `scripts/translations` are adapted to read and
     write these files instead of `src/assets/locales`.
   - Ship `en` only at first; the pipeline is there for more locales.
-- **Package manager and Node:** npm and Node 24, as set up by the groundwork.
+- **Package manager and Node:** npm and Node 26, as set up by the groundwork.
 - **Targets:** VS Code `^1.90` and VS Code-based editors, so publish to both
   the Marketplace and Open VSX.
 - **Identity (from `vscode-inline-parameters`):** publisher `RobertOstermann`,

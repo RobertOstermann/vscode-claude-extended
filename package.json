@@ -226,7 +226,7 @@
     "@tailwindcss/cli": "4.3.5",
     "@tanstack/charts": "1.6.1",
     "@tanstack/react-table": "9.3.7",
-    "@types/node": "24.13.6",
+    "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@types/vscode": "1.90.0",
@@ -248,7 +248,7 @@
     "vitest": "5.1.2"
   },
   "engines": {
-    "node": "24.x",
+    "node": "26.x",
     "vscode": "^1.90.0"
   },
   "icon": "images/icon.png",
