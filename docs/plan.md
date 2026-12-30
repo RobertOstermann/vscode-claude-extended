@@ -287,8 +287,8 @@ real switch.
       `cswap login` (the program is started directly, so no shell quoting),
       reuses the terminal if it is still open, and refreshes when it closes.
       The tooltip's **Sign in again** link runs `cswap login <number>` for an
-      account whose login expired (`claude-extended.signInAgain`, hidden from
-      the Command Palette).
+      account whose login expired or is about to (`claude-extended.signInAgain`,
+      hidden from the Command Palette).
 - [x] `Refresh Usage` (Phase 3) and `Show Output`. The output channel logs one
       line per cswap call (command name, duration, result kind, never emails
       or tokens) and every failure.

@@ -1,7 +1,7 @@
 {
   "name": "claude-extended",
   "displayName": "%displayName%",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "%description%",
   "categories": [
     "Other"
@@ -224,8 +224,8 @@
     "@base-ui/react": "1.10.0",
     "@ostermann/config": "0.3.0",
     "@tailwindcss/cli": "4.3.5",
-    "@tanstack/charts": "1.6.1",
-    "@tanstack/react-table": "9.3.7",
+    "@tanstack/charts": "1.7.2",
+    "@tanstack/react-table": "9.3.8",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
@@ -238,11 +238,11 @@
     "eslint": "10.17.0",
     "fuse.js": "7.5.0",
     "jsonschema": "1.5.0",
-    "lucide-react": "1.95.0",
+    "lucide-react": "1.97.0",
     "prettier": "3.10.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tsx": "4.23.16",
+    "tsx": "4.23.18",
     "typescript": "6.0.3",
     "typescript-7": "npm:typescript@7.0.2",
     "vitest": "5.1.2"

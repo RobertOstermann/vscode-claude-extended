@@ -63,7 +63,7 @@ Claude Code does not need a restart. On Linux and Windows it uses the new accoun
 
 ### Add an account, or sign in again
 
-**Claude Code Extended: Add Account** opens a terminal that runs `cswap login`. If an account's login has expired, its entry in the tooltip has a **Sign in again** link.
+**Claude Code Extended: Add Account** opens a terminal that runs `cswap login`. If an account's login has expired or expires within a week, its entry in the tooltip and in the usage dashboard has **Sign in again**.
 
 ### Install cswap
 

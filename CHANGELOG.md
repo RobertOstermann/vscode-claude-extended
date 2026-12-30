@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [0.4.2] - 2026-12-30
+
+### Changed
+
+- When a login is about to expire, the tooltip and the usage dashboard offer to sign in again next to the warning, instead of only once it has expired.
+
 ## [0.4.1] - 2026-12-26
 
 ### Changed

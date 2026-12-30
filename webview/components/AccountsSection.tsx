@@ -242,13 +242,27 @@ const AccountCard = ({
               )
             )}
             {account.loginExpiresAtMs !== undefined && (
-              <p className="flex items-center gap-1.5 text-warning">
-                <KeyRound className="size-3" />
-                {t(
-                  "loginExpires",
-                  formatClock(account.loginExpiresAtMs, nowMs, locale),
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <p className="flex items-center gap-1.5 text-warning">
+                  <KeyRound className="size-3" />
+                  {t(
+                    "loginExpires",
+                    formatClock(account.loginExpiresAtMs, nowMs, locale),
+                  )}
+                </p>
+                {/* The notice of an expired login already has the button */}
+                {notice?.action !== "signIn" && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      postMessage({ type: "signIn", number: account.number })
+                    }
+                  >
+                    {t("signInAgain")}
+                  </Button>
                 )}
-              </p>
+              </div>
             )}
             {account.planExpired && (
               <p className="flex items-center gap-1.5 text-destructive">

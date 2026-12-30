@@ -141,6 +141,11 @@ const costLine = (
   return `**${label}**  ${dim(parts.join("  ·  "))}`;
 };
 
+const signInLink = (account: CswapAccount): string =>
+  commandLink(vscode.l10n.t("Sign in again"), COMMAND_SIGN_IN_AGAIN, [
+    account.number,
+  ]);
+
 /** Why an account has no usage to show, as a line, or undefined. */
 const statusLine = (
   account: CswapAccount,
@@ -150,12 +155,7 @@ const statusLine = (
   const notice = describeAccountStatus(account, nowMs, locale, escape);
   if (!notice) return undefined;
   if (notice.tone === "muted") return `${INDENT}${dim(notice.text)}`;
-  const action =
-    notice.action === "signIn"
-      ? ` ${commandLink(vscode.l10n.t("Sign in again"), COMMAND_SIGN_IN_AGAIN, [
-          account.number,
-        ])}`
-      : "";
+  const action = notice.action === "signIn" ? ` ${signInLink(account)}` : "";
   return `$(info) ${notice.text}${action}`;
 };
 
@@ -233,14 +233,18 @@ const accountBlock = (
   }
   const loginExpiresAtMs = getExpiringLoginMs(account, context.nowMs);
   if (loginExpiresAtMs !== undefined) {
+    const warning = colored(
+      `$(key) ${vscode.l10n.t(
+        "Login expires {0}",
+        formatClock(loginExpiresAtMs, context.nowMs, locale),
+      )}`,
+      "charts-yellow",
+    );
+    // The line about an expired login already has the link
     lines.push(
-      colored(
-        `$(key) ${vscode.l10n.t(
-          "Login expires {0}",
-          formatClock(loginExpiresAtMs, context.nowMs, locale),
-        )}`,
-        "charts-yellow",
-      ),
+      account.usageStatus === "relogin_required"
+        ? warning
+        : `${warning} ${signInLink(account)}`,
     );
   }
   return lines;

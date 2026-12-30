@@ -304,6 +304,22 @@ describe("colors and extra details", () => {
     );
   });
 
+  it("offers to sign in again when the login is about to expire", () => {
+    const link = `(command:claude-extended.signInAgain?${encodeURIComponent("[1]")})`;
+    const list = loadList("list-ok.json");
+    expect(render(withList(list))).not.toContain(link);
+    list.accounts[0]!.loginExpiresAt = "2026-12-11T00:00:00Z";
+    expect(render(withList(list))).toContain(link);
+  });
+
+  it("offers to sign in only once when the login has expired", () => {
+    const list = loadList("list-ok.json");
+    list.accounts[0]!.loginExpiresAt = "2026-12-01T00:00:00Z";
+    list.accounts[0]!.usageStatus = "relogin_required";
+    const text = render(withList(list));
+    expect(text.split("command:claude-extended.signInAgain")).toHaveLength(2);
+  });
+
   it("says when the plan has expired", () => {
     const list = loadList("list-ok.json");
     list.accounts[0]!.plan!.expired = true;
